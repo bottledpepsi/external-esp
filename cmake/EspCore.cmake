@@ -33,13 +33,13 @@ add_library(esp_core STATIC
   ${ESP_SRC}/SysInfo.cpp
   ${ESP_SRC}/Clipboard.cpp
 )
-target_include_directories(esp_core PUBLIC ${ESP_SRC})
+target_include_directories(esp_core PUBLIC ${ESP_SRC} ${ESP_SRC}/core)
 
 add_library(esp_platform STATIC
   ${ESP_SRC}/platform/ConfigStore.cpp
   ${ESP_SRC}/platform/Paths.cpp
   ${ESP_SRC}/platform/TokenRandom.cpp)
-target_include_directories(esp_platform PUBLIC ${ESP_SRC})
+target_include_directories(esp_platform PUBLIC ${ESP_SRC} ${ESP_SRC}/core)
 if(WIN32)
   target_link_libraries(esp_platform PUBLIC bcrypt) # TokenRandom.cpp: BCryptGenRandom
 endif()
@@ -47,3 +47,9 @@ endif()
 # The two call each other (platform logs through the core's Logger): CMake handles the cycle of static libraries.
 target_link_libraries(esp_core PUBLIC esp_platform Threads::Threads)
 target_link_libraries(esp_platform PUBLIC esp_core)
+
+# The dependency rule of docs/architecture.md: building esp_core fails if a file in src/core includes anything but standard and core headers.
+add_custom_target(esp_core_rule
+  COMMAND ${CMAKE_COMMAND} -DCORE_DIR=${ESP_SRC}/core -P ${CMAKE_CURRENT_LIST_DIR}/check_core_includes.cmake
+  COMMENT "Checking the core dependency rule" VERBATIM)
+add_dependencies(esp_core esp_core_rule)

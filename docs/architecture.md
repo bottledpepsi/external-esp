@@ -1,0 +1,21 @@
+# Architecture
+
+```
+src/core/       portable C++20: data model, camera math, wire format, ingest, smoothing, config, record/replay   -> esp_core
+src/platform/   the operating-system calls the core needs (Windows and host-test variants)                       -> esp_platform
+src/            the Windows overlay (windows, renderer, sockets, process attach) and app logic not yet moved      -> mcesp
+```
+
+`cmake/EspCore.cmake` defines the two libraries for both builds: `CMakeLists.txt` (the Windows overlay) and `tests/CMakeLists.txt`
+(any C++20 compiler; CI runs it on Linux, also under ASan+UBSan and TSan).
+
+## The dependency rule
+
+A file in `src/core` includes only C++ standard headers (`<name>`) and other `src/core` headers (`"Name.h"`). No `windows.h`, d3d, dcomp,
+d2d, sockets or POSIX headers, directly or through a header outside the core. `cmake/check_core_includes.cmake` runs as part of building
+`esp_core` and as the `core_rule` test, so a violation fails the build.
+
+Where the core needs the operating system it declares a function in a core header and `src/platform` implements it (folders, the random
+generator, crash-safe file replacement). The two libraries therefore link to each other.
+
+The rule is about headers. It does not make `src/platform` portable by itself, and it does not check what a standard header drags in.

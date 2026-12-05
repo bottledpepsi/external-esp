@@ -43,6 +43,13 @@ endif()
 
 enable_testing()
 
+# the core dependency rule: the real core passes, and the check is shown to reject both kinds of violation
+add_test(NAME core_rule COMMAND ${CMAKE_COMMAND} -DCORE_DIR=${ESP_SRC}/core -P ${CMAKE_CURRENT_SOURCE_DIR}/../cmake/check_core_includes.cmake)
+foreach(bad rule_violation rule_escape)
+  add_test(NAME core_${bad}_is_rejected COMMAND ${CMAKE_COMMAND} -DCORE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/${bad} -P ${CMAKE_CURRENT_SOURCE_DIR}/../cmake/check_core_includes.cmake)
+  set_tests_properties(core_${bad}_is_rejected PROPERTIES PASS_REGULAR_EXPRESSION "breaks its dependency rule")
+endforeach()
+
 # Adds a test executable and runs it through run_clean.cmake: every run starts in an empty directory with a fresh
 # copy of the executable, because the tests write esp_config.json / friends.json / profiles next to the exe
 # (Windows) or into the working directory (elsewhere) and must not see files from a previous run.

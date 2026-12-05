@@ -1,0 +1,32 @@
+# The core's dependency rule (docs/architecture.md): a file in src/core may include only
+#   - C++ standard headers, written <name> (no ".h", no path), and
+#   - headers that are themselves in src/core, written "Name.h".
+# That keeps windows.h, d3d, dcomp, d2d and every other system header out, also transitively.
+#   cmake -DCORE_DIR=<dir> -P check_core_includes.cmake
+if(NOT CORE_DIR)
+  message(FATAL_ERROR "check_core_includes: CORE_DIR is required")
+endif()
+file(GLOB_RECURSE _files "${CORE_DIR}/*.h" "${CORE_DIR}/*.cpp")
+if(NOT _files)
+  message(FATAL_ERROR "check_core_includes: no sources under ${CORE_DIR}")
+endif()
+set(_bad "")
+foreach(f IN LISTS _files)
+  file(STRINGS "${f}" _lines REGEX "^[ \t]*#[ \t]*include")
+  foreach(line IN LISTS _lines)
+    set(_ok FALSE)
+    if(line MATCHES "include[ \t]*<([a-z0-9_]+)>")
+      set(_ok TRUE)
+    elseif(line MATCHES "include[ \t]*\"([A-Za-z0-9_]+\\.h)\"")
+      if(EXISTS "${CORE_DIR}/${CMAKE_MATCH_1}")
+        set(_ok TRUE)
+      endif()
+    endif()
+    if(NOT _ok)
+      string(APPEND _bad "\n  ${f}: ${line}")
+    endif()
+  endforeach()
+endforeach()
+if(_bad)
+  message(FATAL_ERROR "src/core breaks its dependency rule (docs/architecture.md):${_bad}")
+endif()
