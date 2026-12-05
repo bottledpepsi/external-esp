@@ -1,6 +1,7 @@
 // Demo.h - synthetic world for --demo: lets you try the overlay, config UI, friends and projection
 // without Minecraft. The "local player" turns slowly; other players walk around it.
 #pragma once
+#include "Clock.h"
 #include "Types.h"
 #include <chrono>
 #include <cmath>
@@ -8,13 +9,13 @@
 class DemoSource
 {
 public:
-    DemoSource() : t0_(std::chrono::steady_clock::now())
+    explicit DemoSource(espclock::NowFn now = {}) : now_(espclock::OrSteady(std::move(now))), t0_(now_())
     {
     }
 
     WorldSnapshot Tick() const
     {
-        const double t = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0_).count();
+        const double t = std::chrono::duration<double>(now_() - t0_).count();
         WorldSnapshot s;
         s.status = "DEMO MODE - synthetic players";
         s.localValid = true;
@@ -39,5 +40,6 @@ public:
     }
 
 private:
+    espclock::NowFn now_;
     std::chrono::steady_clock::time_point t0_;
 };

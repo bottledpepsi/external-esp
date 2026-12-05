@@ -470,9 +470,10 @@ bool Settings::Save() const
 
 void Settings::RequestSave()
 {
-    if (!saveDirty_) saveRequestedAt_ = std::chrono::steady_clock::now();
+    const auto now = now_();
+    if (!saveDirty_) saveRequestedAt_ = now;
     saveDirty_ = true;
-    lastChangeAt_ = std::chrono::steady_clock::now();
+    lastChangeAt_ = now;
 }
 
 bool Settings::SaveIfDue(std::chrono::steady_clock::time_point now, std::chrono::milliseconds quiet)

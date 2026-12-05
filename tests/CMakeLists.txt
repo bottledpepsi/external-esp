@@ -197,3 +197,6 @@ target_include_directories(canvas_bench PRIVATE ${ESP_SRC}/core)
 # datagram size / rate / parse cost; run by hand (docs/transport.md)
 add_executable(wire_stats tools/wire_stats.cpp)
 target_link_libraries(wire_stats PRIVATE esp_core)
+
+esp_add_test(clock_injection_test clock_injection_test.cpp)
+target_compile_definitions(clock_injection_test PRIVATE ESP_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")

@@ -6,6 +6,7 @@
 // Settings   : the same values as preset INDICES (cycle rows in the UI step through the presets),
 //              with Apply(EspConfig) / Build() converting between the two, like ApplyConfig/BuildConfig.
 #pragma once
+#include "Clock.h"
 #include "Hotkeys.h"
 #include "Hud.h"
 #include "Json.h"
@@ -187,6 +188,7 @@ struct Settings
     // For the UI: "something changed". The file is written once the changes stop for `quiet` (a slider drag is one save), at the latest 3 s
     // after the first unsaved change; Flush() writes now (closing the config window, exit).
     void RequestSave();
+    void SetClock(espclock::NowFn now) { now_ = espclock::OrSteady(std::move(now)); } // what RequestSave() stamps changes with
     bool SaveIfDue(std::chrono::steady_clock::time_point now, std::chrono::milliseconds quiet = std::chrono::milliseconds(400));
     bool Flush();
     bool SavePending() const { return saveDirty_; }
@@ -196,4 +198,5 @@ struct Settings
 private:
     bool saveDirty_ = false;
     std::chrono::steady_clock::time_point saveRequestedAt_{}, lastChangeAt_{};
+    espclock::NowFn now_ = espclock::OrSteady({});
 };

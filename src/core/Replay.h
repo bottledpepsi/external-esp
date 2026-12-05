@@ -11,6 +11,7 @@
 //     at other speeds and across loops; the Smoother maps the agent's clock onto ours from exactly that difference.
 // Each datagram is published individually, so a replay never skips the ones the live "newest wins" drain would have skipped.
 #pragma once
+#include "Clock.h"
 #include "StreamIngest.h"
 #include <atomic>
 #include <chrono>
@@ -86,7 +87,8 @@ private:
 class ReplayDriver
 {
 public:
-    ReplayDriver(ReplayPlayer& player, StreamIngest& ingest) : player_(player), ingest_(ingest)
+    // `now`: the time the playhead follows (default steady_clock). It is called on the driver thread, so it must be safe to call from there.
+    ReplayDriver(ReplayPlayer& player, StreamIngest& ingest, espclock::NowFn now = {}) : player_(player), ingest_(ingest), now_(espclock::OrSteady(std::move(now)))
     {
     }
 
@@ -113,6 +115,7 @@ public:
 private:
     ReplayPlayer& player_;
     StreamIngest& ingest_;
+    espclock::NowFn now_;
     std::atomic<bool> togglePause_{false}, step_{false}, paused_{false}, finished_{false};
     std::atomic<double> speedReq_{0}, speed_{1.0};
     std::atomic<size_t> pos_{0};

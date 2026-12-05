@@ -156,7 +156,7 @@ void ReplayDriver::Start()
         {
             if (const double s = speedReq_.exchange(0)) player_.SetSpeed(s);
             if (togglePause_.exchange(false)) player_.SetPaused(!player_.Paused());
-            const auto now = ReplayPlayer::Clock::now();
+            const auto now = now_();
             bool seeked = false;
             if (const size_t idx = seekIdx_.exchange(static_cast<size_t>(-1)); idx != static_cast<size_t>(-1))
             {
