@@ -7,7 +7,7 @@
 | `esp_config.json`, `friends.json`, `profiles\<name>.json` | `%APPDATA%\external-esp` (usually `C:\Users\<you>\AppData\Roaming\external-esp`) |
 | `esp_log.txt`, `esp_log.1.txt`, `esp_agent.log`, `esp_layout.json` ... | next to the exe / the jar (unchanged) |
 
-The folder name is the single constant `paths::kAppFolderName` in `src/Paths.h`. If `%APPDATA%` is not set (a stripped-down environment) the settings stay next to the exe.
+The folder name is the single constant `paths::kAppFolderName` in `src/core/Paths.h`. If `%APPDATA%` is not set (a stripped-down environment) the settings stay next to the exe.
 
 ## Moving from an older build
 

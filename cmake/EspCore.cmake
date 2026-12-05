@@ -22,12 +22,12 @@ add_library(esp_core STATIC
   ${ESP_SRC}/FriendList.cpp
   ${ESP_SRC}/ProfileManager.cpp
   ${ESP_SRC}/core/Wire.cpp
-  ${ESP_SRC}/Logger.cpp
-  ${ESP_SRC}/EspRec.cpp
-  ${ESP_SRC}/StreamIngest.cpp
-  ${ESP_SRC}/Recorder.cpp
-  ${ESP_SRC}/Replay.cpp
-  ${ESP_SRC}/Token.cpp
+  ${ESP_SRC}/core/Logger.cpp
+  ${ESP_SRC}/core/EspRec.cpp
+  ${ESP_SRC}/core/StreamIngest.cpp
+  ${ESP_SRC}/core/Recorder.cpp
+  ${ESP_SRC}/core/Replay.cpp
+  ${ESP_SRC}/core/Token.cpp
   ${ESP_SRC}/Diagnostics.cpp
   ${ESP_SRC}/DiagnosticsApp.cpp
   ${ESP_SRC}/SysInfo.cpp

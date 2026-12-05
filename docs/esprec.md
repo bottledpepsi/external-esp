@@ -2,7 +2,7 @@
 
 An `.esprec` file is the agent's **raw UDP datagrams plus the time each one arrived**, nothing else. Replaying it feeds the
 same bytes to the same parser at the same moments, so the overlay (or a test) sees what it saw during the session, without the
-game. Implementation: `src/EspRec.h`, `src/EspRec.cpp`. Tests: `tests/esprec_test.cpp`.
+game. Implementation: `src/core/EspRec.h`, `src/core/EspRec.cpp`. Tests: `tests/esprec_test.cpp`.
 
 All integers are **little-endian**, fixed width, no padding.
 

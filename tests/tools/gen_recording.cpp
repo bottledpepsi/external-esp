@@ -14,7 +14,7 @@
 // Scene: the local player walks slowly toward -z; mouse look = slow sways plus two 55-degree flicks (peak ~550 deg/s), around 180 degrees so the
 // reported yaw keeps wrapping through +-180; the sprint FOV widens 70 -> 77 over half a second and back. Bob runs in a circle ~28 m ahead,
 // Carol stands still, Dave paces left and right across the view.
-#include "../../src/EspRec.h"
+#include "../../src/core/EspRec.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
