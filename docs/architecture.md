@@ -3,7 +3,8 @@
 ```
 src/core/       portable C++20: data model, camera math, wire format, ingest, smoothing, config, record/replay   -> esp_core
 src/platform/   the operating-system calls the core needs (Windows and host-test variants)                       -> esp_platform
-src/            the Windows overlay (windows, renderer, sockets, process attach) and app logic not yet moved      -> mcesp
+src/            app logic that also builds on a test host                                                         -> esp_app
+                the Windows overlay (windows, renderer, sockets, process attach)                                  -> mcesp
 ```
 
 `cmake/EspCore.cmake` defines the two libraries for both builds: `CMakeLists.txt` (the Windows overlay) and `tests/CMakeLists.txt`

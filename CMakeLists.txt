@@ -14,7 +14,7 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/EspCore.cmake)
 # Windows-only sources; everything else comes from esp_core.
 add_executable(mcesp
   src/main.cpp src/SetupApp.cpp src/AgentJarWin.cpp src/SkinCache.cpp src/ProcessManager.cpp src/AgentInjector.cpp src/AgentSupervisor.cpp src/UdpListener.cpp src/SelfTestApp.cpp src/DpiInfo.cpp src/WindowTracker.cpp src/PacingTestApp.cpp src/Gfx.cpp src/EspRenderer.cpp src/ConfigUi.cpp src/EspOverlay.cpp)
-target_link_libraries(mcesp PRIVATE esp_core)
+target_link_libraries(mcesp PRIVATE esp_app)
 
 # Build id for the diagnostics report: `git describe` at configure time ("dev" when there is no git or no commit).
 find_package(Git QUIET)
@@ -26,7 +26,7 @@ if(GIT_FOUND)
     set(ESP_VERSION "${_esp_ver}")
   endif()
 endif()
-target_compile_definitions(esp_core PUBLIC ESP_VERSION="${ESP_VERSION}") # PUBLIC: mcesp and the core report the same build id
+target_compile_definitions(esp_app PUBLIC ESP_VERSION="${ESP_VERSION}") # PUBLIC: mcesp and the core report the same build id
 
 # Console subsystem on purpose (logs are visible in the terminal): do NOT add -mwindows.
 target_link_libraries(mcesp PRIVATE d2d1 dwrite dwmapi winmm gdi32 user32 ws2_32 winhttp windowscodecs ole32 uuid bcrypt)
@@ -46,6 +46,7 @@ if(MINGW)
   target_compile_options(mcesp PRIVATE -Wall -Wextra -O2)
   target_compile_options(esp_core PRIVATE -Wall -Wextra -O2)
   target_compile_options(esp_platform PRIVATE -Wall -Wextra -O2)
+  target_compile_options(esp_app PRIVATE -Wall -Wextra -O2)
   set(_esp_static_pthread OFF)
   if(ESP_STATIC_WINPTHREAD AND NOT ESP_STATIC)
     include(CheckCXXSourceCompiles)

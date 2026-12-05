@@ -1,19 +1,13 @@
 # esp_platform: the few operating-system calls the core needs (Windows and host-test variants). esp_core never includes windows.h through it.
-# The part of src/ that builds without the Windows UI: one list, used by the Windows build (../CMakeLists.txt) and by the host
+# The libraries of the parts of src/ that build without the Windows UI: one list, used by the Windows build (../CMakeLists.txt) and by the host
 # tests (../tests/CMakeLists.txt). The including file sets compile options.
 set(ESP_SRC ${CMAKE_CURRENT_LIST_DIR}/../src)
 find_package(Threads REQUIRED)
 
 add_library(esp_core STATIC
   ${ESP_SRC}/core/Json.cpp
-  ${ESP_SRC}/SetupChecks.cpp
   ${ESP_SRC}/core/Hud.cpp
-  ${ESP_SRC}/Shutdown.cpp
-  ${ESP_SRC}/CliSpec.cpp
-  ${ESP_SRC}/SingleInstance.cpp
-  ${ESP_SRC}/AgentJar.cpp
   ${ESP_SRC}/core/Hotkeys.cpp
-  ${ESP_SRC}/HotkeyRegistry.cpp
   ${ESP_SRC}/core/Tunables.cpp
   ${ESP_SRC}/core/ConfigSchema.cpp
   ${ESP_SRC}/core/LegacyImport.cpp
@@ -28,10 +22,6 @@ add_library(esp_core STATIC
   ${ESP_SRC}/core/Recorder.cpp
   ${ESP_SRC}/core/Replay.cpp
   ${ESP_SRC}/core/Token.cpp
-  ${ESP_SRC}/Diagnostics.cpp
-  ${ESP_SRC}/DiagnosticsApp.cpp
-  ${ESP_SRC}/SysInfo.cpp
-  ${ESP_SRC}/Clipboard.cpp
 )
 target_include_directories(esp_core PUBLIC ${ESP_SRC} ${ESP_SRC}/core)
 
@@ -53,3 +43,18 @@ add_custom_target(esp_core_rule
   COMMAND ${CMAKE_COMMAND} -DCORE_DIR=${ESP_SRC}/core -P ${CMAKE_CURRENT_LIST_DIR}/check_core_includes.cmake
   COMMENT "Checking the core dependency rule" VERBATIM)
 add_dependencies(esp_core esp_core_rule)
+
+# esp_app: application logic outside the core that still builds on any host (some of it has Windows branches, so it is not core).
+add_library(esp_app STATIC
+  ${ESP_SRC}/SetupChecks.cpp
+  ${ESP_SRC}/Shutdown.cpp
+  ${ESP_SRC}/CliSpec.cpp
+  ${ESP_SRC}/SingleInstance.cpp
+  ${ESP_SRC}/AgentJar.cpp
+  ${ESP_SRC}/HotkeyRegistry.cpp
+  ${ESP_SRC}/Diagnostics.cpp
+  ${ESP_SRC}/DiagnosticsApp.cpp
+  ${ESP_SRC}/SysInfo.cpp
+  ${ESP_SRC}/Clipboard.cpp
+)
+target_link_libraries(esp_app PUBLIC esp_core)

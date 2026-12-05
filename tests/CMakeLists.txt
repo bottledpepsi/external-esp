@@ -39,6 +39,7 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/EspCore.cmake)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(esp_core PUBLIC -Wall -Wextra -O1 -g)
   target_compile_options(esp_platform PRIVATE -Wall -Wextra -O1 -g)
+  target_compile_options(esp_app PRIVATE -Wall -Wextra -O1 -g)
 endif()
 
 enable_testing()
@@ -55,7 +56,7 @@ endforeach()
 # (Windows) or into the working directory (elsewhere) and must not see files from a previous run.
 function(esp_add_test name)
   add_executable(${name} ${ARGN})
-  target_link_libraries(${name} PRIVATE esp_core)
+  target_link_libraries(${name} PRIVATE esp_app)
   add_test(NAME ${name}
     COMMAND ${CMAKE_COMMAND} -DEXE=$<TARGET_FILE:${name}> -DWORKDIR=${CMAKE_CURRENT_BINARY_DIR}/run/${name}
             -P ${CMAKE_CURRENT_SOURCE_DIR}/run_clean.cmake)
