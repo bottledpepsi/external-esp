@@ -202,3 +202,5 @@ esp_add_test(clock_injection_test clock_injection_test.cpp)
 target_compile_definitions(clock_injection_test PRIVATE ESP_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
 esp_add_test(invariants_test invariants_test.cpp)
+
+esp_add_test(check_test check_test.cpp)

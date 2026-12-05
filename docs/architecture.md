@@ -32,3 +32,10 @@ Direct2D backends (GPU and GDI, chosen at run time). `tests/RecordingCanvas.h` i
 `tests/tools/canvas_bench` (Release, Linux g++ 13.3, 2-core Xeon VM, five invocations): a direct call 1.27-1.45 ns, the virtual call
 1.31-1.58 ns. For 5000 primitives that is 0.2-0.7 us out of a 3846 us frame at 260 Hz, so nothing was devirtualised. It does not
 include Direct2D's own work, and it was not measured on Windows.
+
+## Errors and invariants
+
+New code uses `src/core/Check.h`: `ESP_INVARIANT` for programming errors (assert in debug, logged once and degraded in release) and
+`ESP_ERROR_ONCE` for failures on per-frame or per-datagram paths. Untrusted input is not an invariant: the wire parser keeps counting and
+dropping it. So far only the two GDI surface errors in `Gfx.cpp`, which could repeat every frame, were converted; other older checks are
+unchanged.

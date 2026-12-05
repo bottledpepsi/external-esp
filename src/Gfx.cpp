@@ -1,4 +1,5 @@
 #include "Gfx.h"
+#include "Check.h"
 #include "Logger.h"
 #include <algorithm>
 #include <cfloat>
@@ -211,7 +212,7 @@ bool Gfx::CreateRenderTarget()
     HRESULT hr = Fac()->CreateDCRenderTarget(&p, dcrt_.put());
     if (FAILED(hr))
     {
-        LOG_ERROR("CreateDCRenderTarget failed (0x%08lX)", static_cast<unsigned long>(hr));
+        ESP_ERROR_ONCE("CreateDCRenderTarget failed (0x%08lX)", static_cast<unsigned long>(hr));
         return false;
     }
     rt_ = dcrt_.get();
@@ -256,7 +257,7 @@ bool Gfx::Resize(int w, int h)
     dib_ = CreateDIBSection(screen.get(), &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
     if (!dib_ || !memDc_)
     {
-        LOG_ERROR("CreateDIBSection failed (%lu)", static_cast<unsigned long>(GetLastError()));
+        ESP_ERROR_ONCE("CreateDIBSection failed (%lu)", static_cast<unsigned long>(GetLastError()));
         FreeSurface();
         return false;
     }
