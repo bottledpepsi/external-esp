@@ -85,22 +85,21 @@ esp_add_test(perf_stats_test perf_stats_test.cpp)
 esp_add_test(view_test view_test.cpp)
 target_link_libraries(perf_stats_test PRIVATE esp_golden) # the live jitter meter is checked against the golden metric
 
-# The renderer on a recording Gfx. EspRenderer.cpp/.h are copied next to tests/fake/Gfx.h and tests/fake/SkinCache.h: a quoted #include looks in
-# the including file's own directory first, so the copies see the fakes and everything else comes from src/. configure_file re-copies on change.
-set(ESP_RENDER_DIR ${CMAKE_CURRENT_BINARY_DIR}/render)
-configure_file(${ESP_SRC}/EspRenderer.cpp ${ESP_RENDER_DIR}/EspRenderer.cpp COPYONLY)
-configure_file(${ESP_SRC}/EspRenderer.h ${ESP_RENDER_DIR}/EspRenderer.h COPYONLY)
-configure_file(${CMAKE_CURRENT_SOURCE_DIR}/fake/Gfx.h ${ESP_RENDER_DIR}/Gfx.h COPYONLY)
-configure_file(${CMAKE_CURRENT_SOURCE_DIR}/fake/SkinCache.h ${ESP_RENDER_DIR}/SkinCache.h COPYONLY)
-add_library(esp_render STATIC ${ESP_RENDER_DIR}/EspRenderer.cpp)
-target_include_directories(esp_render PUBLIC ${ESP_SRC})
-target_link_libraries(esp_render PUBLIC esp_core)
+# The renderer and the config window on Canvas, without Windows drawing. ConfigUi.cpp needs only the VK_* codes from windows.h, so it is
+# compile-checked here against tests/stubs/windows.h (on Windows the real header is used). SkinCache has no host implementation: a fake.
+add_library(esp_render STATIC ${ESP_SRC}/EspRenderer.cpp ${CMAKE_CURRENT_SOURCE_DIR}/fake/SkinCacheNone.cpp)
+target_link_libraries(esp_render PUBLIC esp_app)
+add_library(esp_configui_check OBJECT ${ESP_SRC}/ConfigUi.cpp)
+target_link_libraries(esp_configui_check PRIVATE esp_app)
+if(NOT WIN32)
+  target_include_directories(esp_configui_check BEFORE PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/stubs)
+endif()
 esp_add_test(label_render_test label_render_test.cpp)
-target_include_directories(label_render_test BEFORE PRIVATE ${ESP_RENDER_DIR})
+target_include_directories(label_render_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(label_render_test PRIVATE esp_render)
 esp_add_test(inspector_test inspector_test.cpp)
 target_compile_definitions(inspector_test PRIVATE ESP_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
-target_include_directories(inspector_test BEFORE PRIVATE ${ESP_RENDER_DIR})
+target_include_directories(inspector_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(inspector_test PRIVATE esp_render)
 esp_add_test(setup_checks_test setup_checks_test.cpp)
 target_compile_definitions(cli_spec_test PRIVATE ESP_SRC_DIR="${ESP_SRC}")

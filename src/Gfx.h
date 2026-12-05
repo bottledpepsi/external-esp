@@ -13,9 +13,9 @@
 // The drawing API below is identical for both, so EspRenderer / ConfigUi do not care which one is active.
 #pragma once
 #include "AdapterChoice.h"
+#include "Canvas.h"
 #include "GpuRecovery.h"
 #include "Platform.h"
-#include "Image.h"
 #include "PerfStats.h"
 #include "RaiiHandle.h"
 #ifdef DrawText
@@ -37,19 +37,11 @@
 #include <dcomp.h>
 #endif
 
-struct Col
-{
-    float r = 1, g = 1, b = 1, a = 1;
-    Col with(float alpha) const { return {r, g, b, alpha}; }
-};
-
-enum class Font { Name10, Name13, Name17, Ui, UiSmall, UiBold, Hint, Count };
-
-class Gfx
+class Gfx final : public Canvas
 {
 public:
     Gfx() = default;
-    ~Gfx();
+    ~Gfx() override;
     Gfx(const Gfx&) = delete;
     Gfx& operator=(const Gfx&) = delete;
 
@@ -89,25 +81,25 @@ public:
     bool Present(HWND hwnd, int x, int y, float opacity);
 
     // ---- primitives (device-independent pixels == screen pixels; the target runs at 96 dpi) ----
-    void Line(float x1, float y1, float x2, float y2, Col c, float thick = 1.f);
-    void Rect(float x, float y, float w, float h, Col c, float thick = 1.f);
-    void FillRect(float x, float y, float w, float h, Col c);
-    void RRect(float x, float y, float w, float h, float r, Col c, float thick = 1.f);
-    void FillRRect(float x, float y, float w, float h, float r, Col c);
-    void Circle(float x, float y, float r, Col c, float thick = 1.f);
-    void FillCircle(float x, float y, float r, Col c);
-    void FillTriangle(float x1, float y1, float x2, float y2, float x3, float y3, Col c);
+    void Line(float x1, float y1, float x2, float y2, Col c, float thick = 1.f) override;
+    void Rect(float x, float y, float w, float h, Col c, float thick = 1.f) override;
+    void FillRect(float x, float y, float w, float h, Col c) override;
+    void RRect(float x, float y, float w, float h, float r, Col c, float thick = 1.f) override;
+    void FillRRect(float x, float y, float w, float h, float r, Col c) override;
+    void Circle(float x, float y, float r, Col c, float thick = 1.f) override;
+    void FillCircle(float x, float y, float r, Col c) override;
+    void FillTriangle(float x1, float y1, float x2, float y2, float x3, float y3, Col c) override;
     // Draws a premultiplied-BGRA image scaled to (x,y,w,h) with nearest-neighbour filtering (crisp pixel art).
     // The Direct2D bitmap is created on first use and cached under img.id (dropped if the render target is lost).
-    void DrawImage(const Image& img, float x, float y, float w, float h, float opacity = 1.f);
-    void PushClip(float x, float y, float w, float h);
-    void PopClip();
+    void DrawImage(const Image& img, float x, float y, float w, float h, float opacity = 1.f) override;
+    void PushClip(float x, float y, float w, float h) override;
+    void PopClip() override;
 
     // ---- text (UTF-8). Left-aligned at x, centered on x, or right-aligned to x. ----
-    void Text(const std::string& s, float x, float y, Font f, Col c, bool shadow = false);
-    void TextCentered(const std::string& s, float cx, float y, Font f, Col c, bool shadow = false);
-    void TextRight(const std::string& s, float rx, float y, Font f, Col c, bool shadow = false);
-    float TextWidth(const std::string& s, Font f);
+    void Text(const std::string& s, float x, float y, Font f, Col c, bool shadow = false) override;
+    void TextCentered(const std::string& s, float cx, float y, Font f, Col c, bool shadow = false) override;
+    void TextRight(const std::string& s, float rx, float y, Font f, Col c, bool shadow = false) override;
+    float TextWidth(const std::string& s, Font f) override;
     // How often the layout and width caches answered from memory (cumulative; the overlay takes the rate over a window, PerfStats.h).
     const perf::CacheCounters& TextCache() const { return textCache_; }
 

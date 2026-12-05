@@ -7,7 +7,7 @@
 // GENERAL | PLAYERS | TRACERS | ITEMS | MINIMAP | PROFILES | HOTKEYS | ADVANCED, 24 px rows, value column at +300.
 #pragma once
 #include "EspConfig.h"
-#include "Gfx.h"
+#include "Canvas.h"
 #include "HotkeyRegistry.h"
 #include "Smoother.h"
 #include "Tunables.h"
@@ -35,7 +35,7 @@ public:
     {
     }
 
-    void Draw(Gfx& g, const UiInput& in, int winW, int winH);
+    void Draw(Canvas& g, const UiInput& in, int winW, int winH);
     void SetCameraInfo(const std::string& s) { cameraInfo_ = s; }
     // one line under the agent-rate slider (what happened to the last change), set every frame by the overlay
     // the registry that says which hotkeys could not be registered with the system (read while drawing the HOTKEYS tab)
@@ -99,7 +99,7 @@ private:
     void Save() { s_.RequestSave(); } // written by the overlay loop once the changes stop (EspConfig.h)
 
     Settings& s_;
-    Gfx* g_ = nullptr;
+    Canvas* g_ = nullptr;
     const UiInput* in_ = nullptr;
     float px_ = 0, py_ = 0; // panel origin this frame
     float y_ = 0; // layout cursor

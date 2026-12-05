@@ -1,6 +1,7 @@
 // inspector_test - the entity inspector's overlay half: X lines, the control file text, picking the entity at the crosshair, and the panel.
 #include "ControlFile.h"
 #include "EspRenderer.h"
+#include "RecordingCanvas.h"
 #include "Smoother.h"
 #include "Wire.h"
 #include <cmath>
@@ -19,7 +20,7 @@ static WorldSnapshot P(const std::string& body, int version = 6)
     ParseDatagram(d.data(), d.size(), s);
     return s;
 }
-static const TextCall* Find(const Gfx& g, const std::string& s)
+static const TextCall* Find(const RecordingCanvas& g, const std::string& s)
 {
     for (const TextCall& t : g.texts) if (t.text == s) return &t;
     return nullptr;
@@ -170,7 +171,7 @@ int main()
         v.rows = &rows;
         const EntityState e = ent(5, EntityKind::Hostile, 0, 20);
         v.entity = &e;
-        Gfx g;
+        RecordingCanvas g;
         r.DrawInspector(g, s, cam, 1920, 1080, v);
         CHECK(Find(g, "Inspect: Zombie  #5") && Find(g, "class") && Find(g, "Zombie > Monster") && Find(g, "1.000 2.000 3.000"));
         CHECK(g.panels.size() == 1 && g.panels[0].x > 1920 - 420 - 20 && g.panels[0].x + g.panels[0].w <= 1920 && g.panels[0].y + g.panels[0].h <= 1080);
@@ -183,7 +184,7 @@ int main()
         EspRenderer::InspectView w;
         w.title = "Inspect: how the agent found things";
         w.note = "waiting for the agent";
-        Gfx g2;
+        RecordingCanvas g2;
         r.DrawInspector(g2, s, cam, 1920, 1080, w);
         CHECK(Find(g2, "waiting for the agent") && g2.panels.size() == 1 && g2.rectCols.empty());
         // very many rows: at most 34 are drawn, and the panel stays on the screen even in a small window
@@ -191,7 +192,7 @@ int main()
         EspRenderer::InspectView m;
         m.title = "t";
         m.rows = &many;
-        Gfx g3;
+        RecordingCanvas g3;
         r.DrawInspector(g3, s, cam, 1280, 720, m);
         int ks = 0;
         for (const TextCall& t : g3.texts) ks += t.text == "k" ? 1 : 0;
@@ -202,7 +203,7 @@ int main()
         b.title = "t";
         b.note = "n";
         b.entity = &behind;
-        Gfx g4;
+        RecordingCanvas g4;
         r.DrawInspector(g4, s, cam, 1920, 1080, b);
         CHECK(g4.rectCols.empty());
     }

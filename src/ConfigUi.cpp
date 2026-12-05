@@ -1,4 +1,8 @@
 #include "ConfigUi.h"
+#include "Platform.h" // VK_* key codes
+#ifdef DrawText
+#undef DrawText
+#endif
 #include "Clipboard.h"
 #include "ItemFilter.h"
 #include "Paths.h"
@@ -691,7 +695,7 @@ void ConfigUi::TabAdvanced()
 
 // ---------------------------------------------------------------------------------------------- frame
 
-void ConfigUi::Draw(Gfx& g, const UiInput& in, int winW, int winH)
+void ConfigUi::Draw(Canvas& g, const UiInput& in, int winW, int winH)
 {
     g_ = &g;
     in_ = &in;

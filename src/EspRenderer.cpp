@@ -46,7 +46,7 @@ void EspRenderer::QueueLabels(const PlayerState& p, float dist, bool isFriend, f
 }
 
 // Declutter on: nearest first, each label takes its place or is moved out of the way. Off: far first, near on top, as before.
-void EspRenderer::FlushLabels(Gfx& g, const Settings& s)
+void EspRenderer::FlushLabels(Canvas& g, const Settings& s)
 {
     if (s.labelDeclutter)
         for (int i = nReq_ - 1; i >= 0; --i) DrawLabels(g, s, reqs_[static_cast<size_t>(i)]);
@@ -56,7 +56,7 @@ void EspRenderer::FlushLabels(Gfx& g, const Settings& s)
 }
 
 // Names above, distance below, friend avatar placeholder next to the name.
-void EspRenderer::DrawLabels(Gfx& g, const Settings& s, const LabelReq& r)
+void EspRenderer::DrawLabels(Canvas& g, const Settings& s, const LabelReq& r)
 {
     const PlayerState& p = *r.p;
     const float dist = r.dist, cx = r.cx;
@@ -118,7 +118,7 @@ void EspRenderer::DrawLabels(Gfx& g, const Settings& s, const LabelReq& r)
     }
 }
 
-void EspRenderer::DrawTracer(Gfx& g, const Settings& s, const Camera& cam, const Vec3& target, float dist,
+void EspRenderer::DrawTracer(Canvas& g, const Settings& s, const Camera& cam, const Vec3& target, float dist,
                              bool isFriend, const Col* fixed)
 {
     if (dist > presets::TracerDist[static_cast<size_t>(std::clamp(s.tracerMaxIdx, 0, static_cast<int>(presets::TracerDist.size()) - 1))]) return;
@@ -147,7 +147,7 @@ void EspRenderer::DrawTracer(Gfx& g, const Settings& s, const Camera& cam, const
     g.Line(ox, oy, tx, ty, c, presets::Thickness[s.tracerThickIdx]);
 }
 
-void EspRenderer::DrawSkeleton(Gfx& g, const Settings& s, const Camera& cam, const PlayerState& p, float dist,
+void EspRenderer::DrawSkeleton(Canvas& g, const Settings& s, const Camera& cam, const PlayerState& p, float dist,
                                bool isFriend)
 {
     const double yaw = p.yawValid ? p.yawDeg * kDeg2Rad : 0.0;
@@ -197,7 +197,7 @@ void EspRenderer::DrawSkeleton(Gfx& g, const Settings& s, const Camera& cam, con
     QueueLabels(p, dist, isFriend, head.x, head.y - headR, std::max(footL.y, footR.y));
 }
 
-void EspRenderer::DrawPlayer(Gfx& g, const Settings& s, const Camera& cam, const PlayerState& p, float dist,
+void EspRenderer::DrawPlayer(Canvas& g, const Settings& s, const Camera& cam, const PlayerState& p, float dist,
                              bool isFriend)
 {
     if (s.boxStyleIdx == static_cast<int>(BoxStyle::Skeleton))
@@ -260,7 +260,7 @@ void EspRenderer::DrawPlayer(Gfx& g, const Settings& s, const Camera& cam, const
     QueueLabels(p, dist, isFriend, bx + bw * 0.5f, by, by + bh);
 }
 
-void EspRenderer::DrawItem(Gfx& g, const Settings& s, const Camera& cam, const ItemState& it, float dist)
+void EspRenderer::DrawItem(Canvas& g, const Settings& s, const Camera& cam, const ItemState& it, float dist)
 {
     const double iw = it.sizeValid ? it.width : 0.25, ih = it.sizeValid ? it.height : 0.25;
     ScreenBox sb;
@@ -338,7 +338,7 @@ void EspRenderer::DrawItem(Gfx& g, const Settings& s, const Camera& cam, const I
     }
 }
 
-void EspRenderer::DrawEntities(Gfx& g, const Settings& s, const Camera& cam, const std::vector<EntityState>& list)
+void EspRenderer::DrawEntities(Canvas& g, const Settings& s, const Camera& cam, const std::vector<EntityState>& list)
 {
     entShown_ = 0;
     entSeen_ = static_cast<int>(list.size());
@@ -440,7 +440,7 @@ const EntityState* EspRenderer::PickNearestCrosshair(const Settings& s, const Ca
     return best;
 }
 
-void EspRenderer::DrawInspector(Gfx& g, const Settings& s, const Camera& cam, int winW, int winH, const InspectView& v)
+void EspRenderer::DrawInspector(Canvas& g, const Settings& s, const Camera& cam, int winW, int winH, const InspectView& v)
 {
     if (v.entity)
     {
@@ -475,7 +475,7 @@ void EspRenderer::DrawInspector(Gfx& g, const Settings& s, const Camera& cam, in
     }
 }
 
-void EspRenderer::DrawGhosts(Gfx& g, const Settings& s, const Camera& cam, const WorldSnapshot& raw)
+void EspRenderer::DrawGhosts(Canvas& g, const Settings& s, const Camera& cam, const WorldSnapshot& raw)
 {
     const Col ghost{1.f, 0.2f, 0.9f, 0.85f};
     const float maxDist = presets::PlayerDist[s.maxPlayerDistIdx];
@@ -522,7 +522,7 @@ bool EspRenderer::ProbeNearestPlayer(const Settings& s, const Camera& cam, const
     return found;
 }
 
-void EspRenderer::DrawGraph(Gfx& g, float x, float y, float w, float h, const perf::Ring<perf::PerfHistory::kN>& r, const std::string& caption, const char* unit)
+void EspRenderer::DrawGraph(Canvas& g, float x, float y, float w, float h, const perf::Ring<perf::PerfHistory::kN>& r, const std::string& caption, const char* unit)
 {
     const float top = perf::NiceCeiling(r.Summarize().max * 1.1f); // ms at the top edge of the graph
     g.FillRRect(x, y, w, h, 4.f, Col{0.04f, 0.05f, 0.08f, 0.72f});
@@ -548,7 +548,7 @@ void EspRenderer::DrawGraph(Gfx& g, float x, float y, float w, float h, const pe
     if (!caption.empty()) g.Text(caption, x, y + h + 2.f, Font::UiSmall, Col{0.62f, 0.67f, 0.80f, 0.95f}, true);
 }
 
-void EspRenderer::DrawReplayBar(Gfx& g, int winW, int winH, const ReplayBar& bar)
+void EspRenderer::DrawReplayBar(Canvas& g, int winW, int winH, const ReplayBar& bar)
 {
     const float w = std::min(640.f, winW * 0.5f), h = 8.f, x = (winW - w) * 0.5f, y = static_cast<float>(winH) - 46.f;
     const float frac = bar.totalSec > 0 ? Clamp01(static_cast<float>(bar.elapsedSec / bar.totalSec)) : 0.f;
@@ -573,7 +573,7 @@ void EspRenderer::DrawReplayBar(Gfx& g, int winW, int winH, const ReplayBar& bar
                    Col{0.85f, 0.88f, 0.95f, 0.95f}, true);
 }
 
-void EspRenderer::DrawPerfPanel(Gfx& g, int winH, const perf::PerfHistory& hst, const Settings* s)
+void EspRenderer::DrawPerfPanel(Canvas& g, int winH, const perf::PerfHistory& hst, const Settings* s)
 {
     constexpr float kW = 260.f, kH = 56.f, kGap = 22.f; // a graph, and the caption under it
     constexpr float kBarH = 10.f, kHistH = 40.f;
@@ -634,7 +634,7 @@ void EspRenderer::DrawPerfPanel(Gfx& g, int winH, const perf::PerfHistory& hst, 
     if (!hst.jitterText.empty()) g.Text(hst.jitterText, x, y - 4.f, Font::UiSmall, Col{0.62f, 0.67f, 0.80f, 0.95f}, true);
 }
 
-void EspRenderer::DrawWorld(Gfx& g, const Settings& s, const Camera& cam, const WorldSnapshot& snap)
+void EspRenderer::DrawWorld(Canvas& g, const Settings& s, const Camera& cam, const WorldSnapshot& snap)
 {
     const float maxDist = presets::PlayerDist[s.maxPlayerDistIdx];
     struct E
@@ -698,7 +698,7 @@ void EspRenderer::DrawWorld(Gfx& g, const Settings& s, const Camera& cam, const 
 }
 
 // Top-right radar, north-up like the original (+X east = right, +Z south = down).
-void EspRenderer::DrawMinimap(Gfx& g, const Settings& s, const Camera& cam, const WorldSnapshot& snap, int winW, int winH, const MinimapExtras& extra)
+void EspRenderer::DrawMinimap(Canvas& g, const Settings& s, const Camera& cam, const WorldSnapshot& snap, int winW, int winH, const MinimapExtras& extra)
 {
     const int mm = presets::MinimapSizes[s.minimapSizeIdx];
     const float range = static_cast<float>(presets::MinimapRanges[s.minimapRangeIdx]);
@@ -795,7 +795,7 @@ void EspRenderer::DrawMinimap(Gfx& g, const Settings& s, const Camera& cam, cons
     }
 }
 
-void EspRenderer::DrawDeathMarker(Gfx& g, const Settings& s, const Camera& cam, const Vec3& where, int winW, int winH)
+void EspRenderer::DrawDeathMarker(Canvas& g, const Settings& s, const Camera& cam, const Vec3& where, int winW, int winH)
 {
     const double dist = cam.Distance(where);
     float sx = 0, sy = 0;

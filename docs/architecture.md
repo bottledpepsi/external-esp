@@ -20,3 +20,9 @@ Where the core needs the operating system it declares a function in a core heade
 generator, crash-safe file replacement). The two libraries therefore link to each other.
 
 The rule is about headers. It does not make `src/platform` portable by itself, and it does not check what a standard header drags in.
+
+## Drawing
+
+`EspRenderer` and `ConfigUi` draw only through `Canvas` (`src/core/Canvas.h`). `Gfx` is the overlay's implementation and holds both
+Direct2D backends (GPU and GDI, chosen at run time). `tests/RecordingCanvas.h` is the recording backend for tests. Frame lifecycle
+(`Begin`/`End`/`Present`/pacing) is not part of `Canvas`; only `EspOverlay` uses it, on `Gfx` directly.
