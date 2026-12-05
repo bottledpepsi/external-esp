@@ -238,9 +238,6 @@ public:
 
 private:
     static constexpr int kHist = 8;
-#ifndef SMOOTHER_BLEND_TAU
-#define SMOOTHER_BLEND_TAU 0.010
-#endif
 
     struct Pose
     {
