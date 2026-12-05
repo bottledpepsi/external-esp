@@ -1,7 +1,7 @@
 # Wire format (agent -> overlay)
 
 The agent sends one UDP datagram (to `127.0.0.1:47615`) about 120 times a second. It is plain UTF-8 text, one record per line. The producer
-is `agent/src/mcradar/Snapshot.java` (`encode`), the consumer is `src/Wire.cpp` (`ParseDatagram`). `tests/data/wire/*.dgram` are real encoder
+is `agent/src/mcradar/Snapshot.java` (`encode`), the consumer is `src/core/Wire.cpp` (`ParseDatagram`). `tests/data/wire/*.dgram` are real encoder
 outputs that the C++ tests parse (see `agent/test/README.md`).
 
 ```
@@ -74,7 +74,7 @@ line (v1-v4) are not numbered and always accepted. Replay does not check numbers
 ## The parser treats the datagram as untrusted input
 
 Any process on the machine can send a datagram to the port, and a bug in the agent can send nonsense, so `ParseDatagram` validates everything
-(constants in `src/Wire.h`, namespace `wire`):
+(constants in `src/core/Wire.h`, namespace `wire`):
 
 | What | Rule |
 |---|---|

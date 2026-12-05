@@ -23,7 +23,7 @@ Requirements: **JDK 8+** (builds the agent; also what runs the attach step) and 
 |---|---|
 | One step | `build-all.bat` → `dist\mcesp.exe` (the agent jar is inside it; `dist\esp-agent.jar` is only a copy; `libwinpthread-1.dll` is added only if the toolchain cannot link it statically); finds CLion's/MSYS2's g++ itself |
 | CLion / CMake | open the folder; first run `agent\build.bat`; build target `mcesp` (jar + DLL are copied next to the exe) |
-| Manual | `agent\build.bat`, then `g++ -std=c++20 -O2 -Isrc src/*.cpp src/platform/*.cpp -o mcesp.exe -ld2d1 -ldwrite -ldwmapi -lwinmm -lgdi32 -luser32 -lws2_32 -lwinhttp -lwindowscodecs -lole32 -luuid -lbcrypt -static-libgcc -static-libstdc++`, then put `esp-agent.jar` (and, if the link needed it, `libwinpthread-1.dll`) next to it. `build-all.bat` / CMake also embed the jar (docs/embedded-agent.md) |
+| Manual | `agent\build.bat`, then `g++ -std=c++20 -O2 -Isrc -Isrc/core src/*.cpp src/core/*.cpp src/platform/*.cpp -o mcesp.exe -ld2d1 -ldwrite -ldwmapi -lwinmm -lgdi32 -luser32 -lws2_32 -lwinhttp -lwindowscodecs -lole32 -luuid -lbcrypt -static-libgcc -static-libstdc++`, then put `esp-agent.jar` (and, if the link needed it, `libwinpthread-1.dll`) next to it. `build-all.bat` / CMake also embed the jar (docs/embedded-agent.md) |
 
 Linker libs: `d2d1 dwrite` (Direct2D/DirectWrite) · `dwmapi` (DwmFlush = VSync) · `winmm` (1 ms timer) · `gdi32 user32` · `ws2_32` (UDP) ·
 `winhttp` (skin downloads) · `windowscodecs ole32 uuid` (PNG decoding via WIC) · `bcrypt` (the per-session token). **Do not pass `-mwindows`** - the console subsystem is intentional (logs also go to `esp_log.txt`).

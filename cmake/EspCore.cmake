@@ -21,7 +21,7 @@ add_library(esp_core STATIC
   ${ESP_SRC}/EspConfig.cpp
   ${ESP_SRC}/FriendList.cpp
   ${ESP_SRC}/ProfileManager.cpp
-  ${ESP_SRC}/Wire.cpp
+  ${ESP_SRC}/core/Wire.cpp
   ${ESP_SRC}/Logger.cpp
   ${ESP_SRC}/EspRec.cpp
   ${ESP_SRC}/StreamIngest.cpp
