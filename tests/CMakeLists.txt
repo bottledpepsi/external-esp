@@ -34,19 +34,8 @@ if(ESP_SANITIZE)
   message(STATUS "Sanitizers: ${_san}")
 endif()
 
-set(ESP_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../src)
-find_package(Threads REQUIRED)
-
-# The part of src/ that has no Windows dependency (Paths.h falls back to the current directory off Windows).
-add_library(esp_core STATIC
-  ${ESP_SRC}/Json.cpp ${ESP_SRC}/SetupChecks.cpp ${ESP_SRC}/Hud.cpp ${ESP_SRC}/Shutdown.cpp ${ESP_SRC}/CliSpec.cpp ${ESP_SRC}/SingleInstance.cpp ${ESP_SRC}/AgentJar.cpp ${ESP_SRC}/Hotkeys.cpp ${ESP_SRC}/HotkeyRegistry.cpp ${ESP_SRC}/Tunables.cpp ${ESP_SRC}/ConfigStore.cpp ${ESP_SRC}/ConfigSchema.cpp ${ESP_SRC}/LegacyImport.cpp ${ESP_SRC}/Presets.cpp ${ESP_SRC}/EspConfig.cpp ${ESP_SRC}/FriendList.cpp
-  ${ESP_SRC}/ProfileManager.cpp ${ESP_SRC}/Wire.cpp ${ESP_SRC}/Logger.cpp ${ESP_SRC}/EspRec.cpp
-  ${ESP_SRC}/StreamIngest.cpp ${ESP_SRC}/Recorder.cpp ${ESP_SRC}/Replay.cpp ${ESP_SRC}/Token.cpp ${ESP_SRC}/Diagnostics.cpp ${ESP_SRC}/DiagnosticsApp.cpp ${ESP_SRC}/SysInfo.cpp ${ESP_SRC}/Clipboard.cpp)
-target_include_directories(esp_core PUBLIC ${ESP_SRC})
-target_link_libraries(esp_core PUBLIC Threads::Threads)
-if(WIN32)
-  target_link_libraries(esp_core PUBLIC bcrypt) # Token.cpp: BCryptGenRandom
-endif()
+# esp_core: the part of src/ that builds without the Windows UI (../cmake/EspCore.cmake).
+include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/EspCore.cmake)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(esp_core PUBLIC -Wall -Wextra -O1 -g)
 endif()

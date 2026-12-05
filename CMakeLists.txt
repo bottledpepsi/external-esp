@@ -9,11 +9,12 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/EspCore.cmake)
+
+# Windows-only sources; everything else comes from esp_core.
 add_executable(mcesp
-  src/main.cpp src/Logger.cpp src/Json.cpp src/SetupApp.cpp src/SetupChecks.cpp src/Hud.cpp src/Shutdown.cpp src/CliSpec.cpp src/SingleInstance.cpp src/AgentJar.cpp src/AgentJarWin.cpp src/Hotkeys.cpp src/HotkeyRegistry.cpp src/Tunables.cpp src/ConfigStore.cpp src/ConfigSchema.cpp src/LegacyImport.cpp src/Presets.cpp src/EspConfig.cpp
-  src/FriendList.cpp src/ProfileManager.cpp src/Wire.cpp src/SkinCache.cpp
-  src/ProcessManager.cpp src/AgentInjector.cpp src/AgentSupervisor.cpp src/StreamIngest.cpp src/Token.cpp src/Diagnostics.cpp src/DiagnosticsApp.cpp src/SysInfo.cpp src/Clipboard.cpp src/Recorder.cpp src/EspRec.cpp src/Replay.cpp src/UdpListener.cpp src/SelfTestApp.cpp src/DpiInfo.cpp src/WindowTracker.cpp src/PacingTestApp.cpp
-  src/Gfx.cpp src/EspRenderer.cpp src/ConfigUi.cpp src/EspOverlay.cpp)
+  src/main.cpp src/SetupApp.cpp src/AgentJarWin.cpp src/SkinCache.cpp src/ProcessManager.cpp src/AgentInjector.cpp src/AgentSupervisor.cpp src/UdpListener.cpp src/SelfTestApp.cpp src/DpiInfo.cpp src/WindowTracker.cpp src/PacingTestApp.cpp src/Gfx.cpp src/EspRenderer.cpp src/ConfigUi.cpp src/EspOverlay.cpp)
+target_link_libraries(mcesp PRIVATE esp_core)
 
 # Build id for the diagnostics report: `git describe` at configure time ("dev" when there is no git or no commit).
 find_package(Git QUIET)
@@ -25,7 +26,7 @@ if(GIT_FOUND)
     set(ESP_VERSION "${_esp_ver}")
   endif()
 endif()
-target_compile_definitions(mcesp PRIVATE ESP_VERSION="${ESP_VERSION}")
+target_compile_definitions(esp_core PUBLIC ESP_VERSION="${ESP_VERSION}") # PUBLIC: mcesp and the core report the same build id
 
 # Console subsystem on purpose (logs are visible in the terminal): do NOT add -mwindows.
 target_link_libraries(mcesp PRIVATE d2d1 dwrite dwmapi winmm gdi32 user32 ws2_32 winhttp windowscodecs ole32 uuid bcrypt)
@@ -43,6 +44,7 @@ option(ESP_STATIC_WINPTHREAD "Link libwinpthread statically so no DLL has to be 
 set(ESP_WINPTHREAD_LINK "-Wl,-Bstatic,--whole-archive,-lwinpthread,--no-whole-archive,-Bdynamic")
 if(MINGW)
   target_compile_options(mcesp PRIVATE -Wall -Wextra -O2)
+  target_compile_options(esp_core PRIVATE -Wall -Wextra -O2)
   set(_esp_static_pthread OFF)
   if(ESP_STATIC_WINPTHREAD AND NOT ESP_STATIC)
     include(CheckCXXSourceCompiles)
