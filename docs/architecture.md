@@ -26,3 +26,9 @@ The rule is about headers. It does not make `src/platform` portable by itself, a
 `EspRenderer` and `ConfigUi` draw only through `Canvas` (`src/core/Canvas.h`). `Gfx` is the overlay's implementation and holds both
 Direct2D backends (GPU and GDI, chosen at run time). `tests/RecordingCanvas.h` is the recording backend for tests. Frame lifecycle
 (`Begin`/`End`/`Present`/pacing) is not part of `Canvas`; only `EspOverlay` uses it, on `Gfx` directly.
+
+### What the interface costs
+
+`tests/tools/canvas_bench` (Release, Linux g++ 13.3, 2-core Xeon VM, five invocations): a direct call 1.27-1.45 ns, the virtual call
+1.31-1.58 ns. For 5000 primitives that is 0.2-0.7 us out of a 3846 us frame at 260 Hz, so nothing was devirtualised. It does not
+include Direct2D's own work, and it was not measured on Windows.

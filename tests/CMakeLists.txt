@@ -189,3 +189,7 @@ endif()
 esp_add_test(canvas_alloc_test canvas_alloc_test.cpp)
 target_include_directories(canvas_alloc_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(canvas_alloc_test PRIVATE esp_render)
+
+# cost of the Canvas virtual call; run by hand (docs/architecture.md)
+add_executable(canvas_bench tools/canvas_bench.cpp tools/canvas_bench_sinks.cpp)
+target_include_directories(canvas_bench PRIVATE ${ESP_SRC}/core)
