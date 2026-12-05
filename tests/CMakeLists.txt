@@ -193,3 +193,7 @@ target_link_libraries(canvas_alloc_test PRIVATE esp_render)
 # cost of the Canvas virtual call; run by hand (docs/architecture.md)
 add_executable(canvas_bench tools/canvas_bench.cpp tools/canvas_bench_sinks.cpp)
 target_include_directories(canvas_bench PRIVATE ${ESP_SRC}/core)
+
+# datagram size / rate / parse cost; run by hand (docs/transport.md)
+add_executable(wire_stats tools/wire_stats.cpp)
+target_link_libraries(wire_stats PRIVATE esp_core)
