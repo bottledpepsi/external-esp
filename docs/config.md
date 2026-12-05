@@ -18,9 +18,9 @@ The diagnostics report (`--diagnostics`, "Copy diagnostics") shows this folder a
 
 ## The file format and what is checked
 
-`esp_config.json` (and every `profiles\<name>.json`) is one JSON object. The first key is `"Version"` (currently **1**). Every other key is optional: a missing key has its default (the defaults are the initialisers in `src/EspConfig.h`).
+`esp_config.json` (and every `profiles\<name>.json`) is one JSON object. The first key is `"Version"` (currently **1**). Every other key is optional: a missing key has its default (the defaults are the initialisers in `src/core/EspConfig.h`).
 
-On load each key is checked against `src/ConfigSchema.cpp`:
+On load each key is checked against `src/core/ConfigSchema.cpp`:
 
 | Problem | What happens | What you see in `esp_log.txt` |
 |---|---|---|

@@ -1,6 +1,6 @@
 # Tuning values
 
-These settings live in `esp_config.json` (and in profiles) and are edited in the ADVANCED tab (next patches). The ranges and defaults are written once, in `src/Tunables.cpp`; the settings file's checks use the same table, so a value outside its range is reported and clamped like any other (docs/config.md).
+These settings live in `esp_config.json` (and in profiles) and are edited in the ADVANCED tab (next patches). The ranges and defaults are written once, in `src/core/Tunables.cpp`; the settings file's checks use the same table, so a value outside its range is reported and clamped like any other (docs/config.md).
 **The defaults are the values the smoothing was tuned with. Change one only when you have a reason, and compare with the readout.**
 
 | Key | Default | Range (step) | What it does |

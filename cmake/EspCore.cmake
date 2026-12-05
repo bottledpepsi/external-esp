@@ -5,22 +5,22 @@ set(ESP_SRC ${CMAKE_CURRENT_LIST_DIR}/../src)
 find_package(Threads REQUIRED)
 
 add_library(esp_core STATIC
-  ${ESP_SRC}/Json.cpp
+  ${ESP_SRC}/core/Json.cpp
   ${ESP_SRC}/SetupChecks.cpp
-  ${ESP_SRC}/Hud.cpp
+  ${ESP_SRC}/core/Hud.cpp
   ${ESP_SRC}/Shutdown.cpp
   ${ESP_SRC}/CliSpec.cpp
   ${ESP_SRC}/SingleInstance.cpp
   ${ESP_SRC}/AgentJar.cpp
-  ${ESP_SRC}/Hotkeys.cpp
+  ${ESP_SRC}/core/Hotkeys.cpp
   ${ESP_SRC}/HotkeyRegistry.cpp
-  ${ESP_SRC}/Tunables.cpp
-  ${ESP_SRC}/ConfigSchema.cpp
-  ${ESP_SRC}/LegacyImport.cpp
-  ${ESP_SRC}/Presets.cpp
-  ${ESP_SRC}/EspConfig.cpp
-  ${ESP_SRC}/FriendList.cpp
-  ${ESP_SRC}/ProfileManager.cpp
+  ${ESP_SRC}/core/Tunables.cpp
+  ${ESP_SRC}/core/ConfigSchema.cpp
+  ${ESP_SRC}/core/LegacyImport.cpp
+  ${ESP_SRC}/core/Presets.cpp
+  ${ESP_SRC}/core/EspConfig.cpp
+  ${ESP_SRC}/core/FriendList.cpp
+  ${ESP_SRC}/core/ProfileManager.cpp
   ${ESP_SRC}/core/Wire.cpp
   ${ESP_SRC}/core/Logger.cpp
   ${ESP_SRC}/core/EspRec.cpp
