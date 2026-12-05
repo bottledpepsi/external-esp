@@ -89,7 +89,7 @@ Any process on the machine can send a datagram to the port, and a bug in the age
 | FOV | `1 .. 179`; otherwise unknown (the configured FOV is used) |
 | Camera mode | integer 1-3; anything else is 1 |
 | Item count | clamped to `1 .. 1 000 000` before it is converted to `int` (a `nan` or `1e30` there was undefined behaviour) |
-| `T` stamp | a whole signed 64-bit integer; otherwise ignored |
+| `T` stamp | a whole signed 64-bit integer; otherwise ignored. Any value is accepted; the arithmetic on it wraps (`tests/invariants_test.cpp`) |
 | Per datagram | at most 256 `P` lines, 1024 `I` lines and 512 `E` lines are kept (the rest are counted in `ignoredLines`), 32 enchantments per item |
 | Text | names 64 bytes, uuid 40, status 256, item key 128, enchant text 1024, tags 4096. Text is forced to valid UTF-8 (each bad byte becomes U+FFFD, so overlong forms, surrogates and values above U+10FFFF cannot get through) and control characters become `?`. Percent escapes are decoded first, so `%00` or `%FF` cannot smuggle a NUL or invalid byte in. Truncation never splits a character |
 

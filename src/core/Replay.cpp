@@ -66,9 +66,9 @@ void ReplayPlayer::Publish(StreamIngest& ingest, const Rec& r, Clock::time_point
             refSample_ = snap->sampleNs;
         }
         // recorded transport offset D = (t - t_ref) - (T - T_ref); replay keeps (arrival - T') = D / speed
-        const double d = static_cast<double>(static_cast<int64_t>(r.t) - refT_) - static_cast<double>(snap->sampleNs - refSample_);
+        const double d = static_cast<double>(static_cast<int64_t>(r.t) - refT_) - static_cast<double>(WrapSub(snap->sampleNs, refSample_));
         const int64_t arrivalNs = std::chrono::duration_cast<std::chrono::nanoseconds>(arrival.time_since_epoch()).count();
-        snap->sampleNs = arrivalNs - static_cast<int64_t>(std::llround(d / speed_));
+        snap->sampleNs = WrapSub(arrivalNs, static_cast<int64_t>(std::clamp(d / speed_, -9.0e18, 9.0e18)));
     }
     ingest.Publish(std::move(snap), arrival);
 }

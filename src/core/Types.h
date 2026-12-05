@@ -5,6 +5,11 @@
 #include <string>
 #include <vector>
 
+// Differences and sums of agent clock stamps: the T line may carry any signed 64-bit value, so this arithmetic wraps (two's complement)
+// instead of overflowing, which would be undefined.
+inline int64_t WrapSub(int64_t a, int64_t b) { return static_cast<int64_t>(static_cast<uint64_t>(a) - static_cast<uint64_t>(b)); }
+inline int64_t WrapAdd(int64_t a, int64_t b) { return static_cast<int64_t>(static_cast<uint64_t>(a) + static_cast<uint64_t>(b)); }
+
 struct Vec3
 {
     double x = 0, y = 0, z = 0;

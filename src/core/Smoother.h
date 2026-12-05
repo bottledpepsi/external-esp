@@ -329,18 +329,18 @@ private:
             return arrived;
         }
         const auto arrivedNs = static_cast<int64_t>(arrived * 1e9);
-        const int64_t delta = arrivedNs - s.sampleNs;
+        const int64_t delta = WrapSub(arrivedNs, s.sampleNs);
         const int64_t bucket = arrivedNs / 1000000000LL;
-        if (!buckets_.empty() && std::llabs(delta - minDelta_) > 2000000000LL) buckets_.clear(); // clock jump / restart
+        if (!buckets_.empty() && (WrapSub(delta, minDelta_) > 2000000000LL || WrapSub(delta, minDelta_) < -2000000000LL)) buckets_.clear(); // clock jump / restart
         while (!buckets_.empty() && buckets_.front().first < bucket - 4) buckets_.erase(buckets_.begin());
         if (buckets_.empty() || buckets_.back().first != bucket) buckets_.emplace_back(bucket, delta);
         else buckets_.back().second = std::min(buckets_.back().second, delta);
         int64_t m = buckets_.front().second;
         for (const auto& b : buckets_) m = std::min(m, b.second);
         minDelta_ = m;
-        jitterEma_ = jitterN_++ == 0 ? 0.0 : jitterEma_ + 0.05 * (static_cast<double>(delta - m) * 1e-6 - jitterEma_);
+        jitterEma_ = jitterN_++ == 0 ? 0.0 : jitterEma_ + 0.05 * (static_cast<double>(WrapSub(delta, m)) * 1e-6 - jitterEma_);
         stats_.jitterMs = jitterEma_;
-        lastSampleT_ = static_cast<double>(s.sampleNs + m) * 1e-9;
+        lastSampleT_ = static_cast<double>(WrapAdd(s.sampleNs, m)) * 1e-9;
         return lastSampleT_;
     }
 
