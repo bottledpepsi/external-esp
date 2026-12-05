@@ -38,14 +38,14 @@ windres -i dist\agent_resource.rc -o dist\agent_resource.o
 if errorlevel 1 (echo NOTE: windres failed - building without the embedded agent.) else set "AGENTOBJ=dist\agent_resource.o"
 rem NOTE: no "-static" here: it fails on newer MinGW toolchains (CLion 2026 / GCC 15). First try linking ONLY libwinpthread statically (the exe then needs
 rem no DLL); --whole-archive is needed or libstdc++'s weak pthread references stay null. If this toolchain cannot do that, fall back to the DLL.
-g++ -std=c++20 -O2 -Wall -Wextra src\*.cpp %AGENTOBJ% -o dist\mcesp.exe %LIBS% -static-libgcc -static-libstdc++ -Wl,-Bstatic,--whole-archive,-lwinpthread,--no-whole-archive,-Bdynamic
+g++ -std=c++20 -O2 -Wall -Wextra -Isrc src\*.cpp src\platform\*.cpp %AGENTOBJ% -o dist\mcesp.exe %LIBS% -static-libgcc -static-libstdc++ -Wl,-Bstatic,--whole-archive,-lwinpthread,--no-whole-archive,-Bdynamic
 if not errorlevel 1 (
   echo libwinpthread linked statically: mcesp.exe needs no DLL.
   del /q dist\libwinpthread-1.dll 2>nul
   goto linked
 )
 echo NOTE: static libwinpthread did not link with this toolchain - using the DLL instead.
-g++ -std=c++20 -O2 -Wall -Wextra src\*.cpp %AGENTOBJ% -o dist\mcesp.exe %LIBS% -static-libgcc -static-libstdc++ || exit /b 1
+g++ -std=c++20 -O2 -Wall -Wextra -Isrc src\*.cpp src\platform\*.cpp %AGENTOBJ% -o dist\mcesp.exe %LIBS% -static-libgcc -static-libstdc++ || exit /b 1
 for /f "delims=" %%G in ('where g++') do set "GXXEXE=%%G"
 for %%G in ("%GXXEXE%") do if exist "%%~dpGlibwinpthread-1.dll" copy /y "%%~dpGlibwinpthread-1.dll" dist\ >nul
 :linked

@@ -38,6 +38,7 @@ endif()
 include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/EspCore.cmake)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(esp_core PUBLIC -Wall -Wextra -O1 -g)
+  target_compile_options(esp_platform PRIVATE -Wall -Wextra -O1 -g)
 endif()
 
 enable_testing()

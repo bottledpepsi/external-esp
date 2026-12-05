@@ -6,10 +6,16 @@
 // WHAT IT DOES NOT DO: it does not stop a process that runs as the same user: the token is visible in the command line of the short-lived
 // attach helper process and in the target JVM's agent options. It keeps accidents and other programs out, not malware that already runs as you.
 #pragma once
+#include <cstddef>
 #include <string>
 
 namespace token
 {
+    namespace detail
+    {
+        bool RandomBytes(unsigned char* out, size_t n); // platform/TokenRandom.cpp
+    }
+
     inline constexpr size_t kBytes = 16; // 128 bits
     inline constexpr size_t kHexLength = kBytes * 2;
 

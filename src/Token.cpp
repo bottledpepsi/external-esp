@@ -2,33 +2,12 @@
 #include <cstdint>
 #include <cstdio>
 
-#ifdef _WIN32
-#include "Platform.h"
-#include <bcrypt.h>
-#endif
-
 namespace token
 {
-    namespace
-    {
-        bool RandomBytes(unsigned char* out, size_t n)
-        {
-#ifdef _WIN32
-            return BCryptGenRandom(nullptr, out, static_cast<ULONG>(n), BCRYPT_USE_SYSTEM_PREFERRED_RNG) == 0;
-#else
-            std::FILE* f = std::fopen("/dev/urandom", "rb");
-            if (!f) return false;
-            const size_t got = std::fread(out, 1, n, f);
-            std::fclose(f);
-            return got == n;
-#endif
-        }
-    } // namespace
-
     std::string Generate()
     {
         unsigned char b[kBytes];
-        if (!RandomBytes(b, sizeof b)) return {};
+        if (!detail::RandomBytes(b, sizeof b)) return {};
         static const char hex[] = "0123456789abcdef";
         std::string s;
         for (unsigned char c : b)

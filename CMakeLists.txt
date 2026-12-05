@@ -45,6 +45,7 @@ set(ESP_WINPTHREAD_LINK "-Wl,-Bstatic,--whole-archive,-lwinpthread,--no-whole-ar
 if(MINGW)
   target_compile_options(mcesp PRIVATE -Wall -Wextra -O2)
   target_compile_options(esp_core PRIVATE -Wall -Wextra -O2)
+  target_compile_options(esp_platform PRIVATE -Wall -Wextra -O2)
   set(_esp_static_pthread OFF)
   if(ESP_STATIC_WINPTHREAD AND NOT ESP_STATIC)
     include(CheckCXXSourceCompiles)

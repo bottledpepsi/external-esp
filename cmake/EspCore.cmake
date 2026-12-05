@@ -1,3 +1,4 @@
+# esp_platform: the few operating-system calls the core needs (Windows and host-test variants). esp_core never includes windows.h through it.
 # The part of src/ that builds without the Windows UI: one list, used by the Windows build (../CMakeLists.txt) and by the host
 # tests (../tests/CMakeLists.txt). The including file sets compile options.
 set(ESP_SRC ${CMAKE_CURRENT_LIST_DIR}/../src)
@@ -14,7 +15,6 @@ add_library(esp_core STATIC
   ${ESP_SRC}/Hotkeys.cpp
   ${ESP_SRC}/HotkeyRegistry.cpp
   ${ESP_SRC}/Tunables.cpp
-  ${ESP_SRC}/ConfigStore.cpp
   ${ESP_SRC}/ConfigSchema.cpp
   ${ESP_SRC}/LegacyImport.cpp
   ${ESP_SRC}/Presets.cpp
@@ -34,7 +34,16 @@ add_library(esp_core STATIC
   ${ESP_SRC}/Clipboard.cpp
 )
 target_include_directories(esp_core PUBLIC ${ESP_SRC})
-target_link_libraries(esp_core PUBLIC Threads::Threads)
+
+add_library(esp_platform STATIC
+  ${ESP_SRC}/platform/ConfigStore.cpp
+  ${ESP_SRC}/platform/Paths.cpp
+  ${ESP_SRC}/platform/TokenRandom.cpp)
+target_include_directories(esp_platform PUBLIC ${ESP_SRC})
 if(WIN32)
-  target_link_libraries(esp_core PUBLIC bcrypt) # Token.cpp: BCryptGenRandom
+  target_link_libraries(esp_platform PUBLIC bcrypt) # TokenRandom.cpp: BCryptGenRandom
 endif()
+
+# The two call each other (platform logs through the core's Logger): CMake handles the cycle of static libraries.
+target_link_libraries(esp_core PUBLIC esp_platform Threads::Threads)
+target_link_libraries(esp_platform PUBLIC esp_core)
