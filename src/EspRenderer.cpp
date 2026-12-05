@@ -637,13 +637,8 @@ void EspRenderer::DrawPerfPanel(Canvas& g, int winH, const perf::PerfHistory& hs
 void EspRenderer::DrawWorld(Canvas& g, const Settings& s, const Camera& cam, const WorldSnapshot& snap)
 {
     const float maxDist = presets::PlayerDist[s.maxPlayerDistIdx];
-    struct E
-    {
-        const PlayerState* p;
-        float dist;
-        bool fr;
-    };
-    std::vector<E> list;
+    std::vector<Seen>& list = drawList_; // a member, so that its capacity is reused: no allocation per frame
+    list.clear();
     placer_.Reset();
     nReq_ = 0;
     itemsShown_ = itemsFiltered_ = 0;
@@ -653,7 +648,7 @@ void EspRenderer::DrawWorld(Canvas& g, const Settings& s, const Camera& cam, con
         if (d > maxDist) continue;
         list.push_back({&p, d, FriendList::Contains(p.name)});
     }
-    std::sort(list.begin(), list.end(), [](const E& a, const E& b) { return a.dist > b.dist; });
+    std::sort(list.begin(), list.end(), [](const Seen& a, const Seen& b) { return a.dist > b.dist; });
     // far first -> near on top
 
     if (s.showTracers && s.tracerPlayers)

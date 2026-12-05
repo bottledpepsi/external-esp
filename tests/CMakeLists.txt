@@ -184,3 +184,8 @@ if(ESP_SANITIZE)
     set_tests_properties(selfcheck_ubsan_catches_nan_to_int PROPERTIES WILL_FAIL TRUE)
   endif()
 endif()
+
+# no per-frame allocation through the Canvas interface
+esp_add_test(canvas_alloc_test canvas_alloc_test.cpp)
+target_include_directories(canvas_alloc_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(canvas_alloc_test PRIVATE esp_render)

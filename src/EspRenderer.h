@@ -9,6 +9,7 @@
 #include "PerfStats.h"
 #include "Types.h"
 #include <array>
+#include <vector>
 
 class EspRenderer
 {
@@ -88,6 +89,14 @@ private:
     void QueueLabels(const PlayerState& p, float dist, bool isFriend, float cx, float top, float bottom);
     void FlushLabels(Canvas& g, const Settings& s);
     void DrawLabels(Canvas& g, const Settings& s, const LabelReq& r);
+
+    struct Seen // a player in range this frame, for DrawWorld()'s far-to-near order
+    {
+        const PlayerState* p;
+        float dist;
+        bool fr;
+    };
+    std::vector<Seen> drawList_;
 
     labels::Placer placer_;
     std::array<LabelReq, labels::Placer::kCapacity / 2> reqs_{}; // the queue is filled far -> near, like the boxes
