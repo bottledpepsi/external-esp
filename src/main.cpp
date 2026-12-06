@@ -77,6 +77,15 @@ namespace
 int main(int argc, char** argv)
 {
     const std::string dpiLevel = dpi::Enable(); // overlay pixels must equal game-window pixels, on every monitor whatever its scale (logged once the logger is up)
+
+    // --version answers before the logger starts, so that it prints one line and writes no log file; a faulty command line is still reported below
+    if (cli::Preflight(argc, argv).result == cli::Check::Result::Ok)
+        for (int i = 1; i < argc; ++i)
+            if (const std::string a = argv[i]; a == "--version")
+            {
+                std::printf("mcesp %s\n", EspVersionText().c_str());
+                return exitcode::kOk;
+            }
     elog::Init();
 
     // the whole command line is checked first, against the table in CliSpec.cpp: a typo or a bad number stops here with a sentence, not later with a log line
@@ -104,11 +113,6 @@ int main(int argc, char** argv)
         {
             PrintUsage();
             return 0;
-        }
-        else if (a == "--version")
-        {
-            std::printf("mcesp %s\n", EspVersionText().c_str());
-            return exitcode::kOk;
         }
         else if (a == "--verbose" || a == "-v")
         {
