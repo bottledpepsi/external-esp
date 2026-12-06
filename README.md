@@ -104,7 +104,7 @@ game keeps the agent it first loaded. `--allow-version-mismatch` skips the check
 
 ## Config & persistence
 `esp_config.json`, `friends.json`, `profiles/<name>.json` in `%APPDATA%\external-esp` (older builds kept them next to the exe; they are copied over once, see docs/config.md); files from the C# tool load unchanged. Added keys: `Fov` (fallback), `VSync`, `Smoothing`, `ShowHealth`, `ShowItemEnchants`, `ShowItemTags`, `LabelDeclutter`, `LabelFadePct`.
-Tabs: GENERAL · PLAYERS (+friends) · TRACERS · ITEMS · MINIMAP · PROFILES · HOTKEYS. Left-click cycles a preset, right-click goes back, the title bar drags, the wheel scrolls.
+Tabs: GENERAL · PLAYERS (+friends) · TRACERS · ITEMS · MINIMAP · PROFILES · HOTKEYS · ADVANCED. Left-click cycles a preset, right-click goes back, the title bar drags, the wheel scrolls.
 
 ## Troubleshooting and reporting problems
 Work through these in order:
