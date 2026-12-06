@@ -1,0 +1,22 @@
+name: Compatibility report
+description: Tell us what works on a Minecraft version, Java version or launcher
+title: "Compatibility: "
+labels: [compatibility]
+body:
+  - type: input
+    attributes: { label: mcesp version }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Minecraft version and mod loader }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Java version of the game }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Launcher }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: Self-test output, description: "mcesp --selftest (look around and drop an item while it runs)", render: text }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: What you saw in game, description: "Boxes, camera, items, mobs. Attach esp_structure.json if something failed (docs/fixtures.md)." }

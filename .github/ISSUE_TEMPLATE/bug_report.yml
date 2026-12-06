@@ -1,0 +1,33 @@
+name: Bug report
+description: Something does not work in a single-player or LAN world on your own PC
+title: "Bug: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Read the files you attach first. Recordings and logs can contain player names.
+  - type: checkboxes
+    attributes:
+      label: Scope
+      options:
+        - label: This happened in single-player, or on LAN with accounts I own.
+          required: true
+  - type: input
+    attributes: { label: mcesp version, description: "Output of mcesp --version" }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Minecraft version, mod loader and launcher }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Java version of the game and Windows version }
+    validations: { required: true }
+  - type: dropdown
+    attributes: { label: Renderer, description: "HUD in Detailed mode, or the log", options: [gpu, gdi, "not known"] }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: What happened, what you expected, steps to reproduce }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: Diagnostics report, description: "Copy diagnostics button, or mcesp --diagnostics report.txt", render: text }
+  - type: textarea
+    attributes: { label: Logs and replay, description: "esp_agent.log, esp_items_debug.txt (item problems), and a .esprec recording if you can share one (CONTRIBUTING.md; it is NOT redacted). Zip files to attach them." }
