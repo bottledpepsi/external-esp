@@ -53,6 +53,12 @@ namespace hud
             }
         };
 
+        void Title(Buf& b, std::string_view version)
+        {
+            b.S("external-esp");
+            if (!version.empty()) { b.S(" "); b.S(version); }
+        }
+
         const char* CamText(Cam c)
         {
             switch (c)
@@ -80,7 +86,8 @@ namespace hud
         const char* state = !f.visible ? "hidden" : f.demo ? "demo" : f.haveCam ? "active" : "waiting";
         if (mode == Mode::Compact)
         {
-            b.F("external-esp  |  %s  |  %.0f fps", state, f.fps);
+            Title(b, f.version);
+            b.F("  |  %s  |  %.0f fps", state, f.fps);
             if (f.view == 1) b.S("  |  RAW");
             else if (f.view == 2) b.S("  |  RAW+SMOOTHED");
             if (!f.demo && f.agentLive)
@@ -110,7 +117,8 @@ namespace hud
         }
 
         // ---- Detailed ----
-        b.F("external-esp  |  %s  |  %.0f fps  |  %.2f ms cpu  |  %s", state, f.fps, f.cpuMs, f.gpu ? "gpu" : "gdi");
+        Title(b, f.version);
+        b.F("  |  %s  |  %.0f fps  |  %.2f ms cpu  |  %s", state, f.fps, f.cpuMs, f.gpu ? "gpu" : "gdi");
         if (f.view == 1) b.S("  |  RAW");
         else if (f.view == 2) b.S("  |  RAW+SMOOTHED");
         Set(lines_++, b.b, b.n, false);

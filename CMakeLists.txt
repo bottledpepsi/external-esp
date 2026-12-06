@@ -16,17 +16,18 @@ add_executable(mcesp
   src/main.cpp src/SetupApp.cpp src/AgentJarWin.cpp src/SkinCache.cpp src/ProcessManager.cpp src/AgentInjector.cpp src/AgentSupervisor.cpp src/UdpListener.cpp src/SelfTestApp.cpp src/DpiInfo.cpp src/WindowTracker.cpp src/PacingTestApp.cpp src/Gfx.cpp src/EspRenderer.cpp src/ConfigUi.cpp src/EspOverlay.cpp)
 target_link_libraries(mcesp PRIVATE esp_app)
 
-# Build id for the diagnostics report: `git describe` at configure time ("dev" when there is no git or no commit).
+# The version comes from the VERSION file (cmake/EspCore.cmake). The build id (`git describe` at configure time) is shown next to it in
+# --version, the logs and the diagnostics report; it takes no part in the agent version check.
 find_package(Git QUIET)
-set(ESP_VERSION "dev")
+set(ESP_BUILD "")
 if(GIT_FOUND)
   execute_process(COMMAND ${GIT_EXECUTABLE} describe --always --dirty --tags WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-                  OUTPUT_VARIABLE _esp_ver OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET RESULT_VARIABLE _esp_rc)
-  if(_esp_rc EQUAL 0 AND _esp_ver)
-    set(ESP_VERSION "${_esp_ver}")
+                  OUTPUT_VARIABLE _esp_build OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET RESULT_VARIABLE _esp_rc)
+  if(_esp_rc EQUAL 0 AND _esp_build)
+    set(ESP_BUILD "${_esp_build}")
   endif()
 endif()
-target_compile_definitions(esp_app PUBLIC ESP_VERSION="${ESP_VERSION}") # PUBLIC: mcesp and the core report the same build id
+target_compile_definitions(esp_app PUBLIC ESP_BUILD="${ESP_BUILD}")
 
 # Console subsystem on purpose (logs are visible in the terminal): do NOT add -mwindows.
 target_link_libraries(mcesp PRIVATE d2d1 dwrite dwmapi winmm gdi32 user32 ws2_32 winhttp windowscodecs ole32 uuid bcrypt)

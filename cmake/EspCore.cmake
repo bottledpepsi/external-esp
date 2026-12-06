@@ -2,6 +2,14 @@
 # The libraries of the parts of src/ that build without the Windows UI: one list, used by the Windows build (../CMakeLists.txt) and by the host
 # tests (../tests/CMakeLists.txt). The including file sets compile options.
 set(ESP_SRC ${CMAKE_CURRENT_LIST_DIR}/../src)
+
+# The release version: the VERSION file in the repository root is its only source (the agent build scripts and build-all.bat read the same file).
+file(STRINGS ${CMAKE_CURRENT_LIST_DIR}/../VERSION ESP_RELEASE_VERSION LIMIT_COUNT 1)
+string(STRIP "${ESP_RELEASE_VERSION}" ESP_RELEASE_VERSION)
+if(NOT ESP_RELEASE_VERSION MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.]+)?$")
+  message(FATAL_ERROR "VERSION must contain MAJOR.MINOR.PATCH, got '${ESP_RELEASE_VERSION}'")
+endif()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/../VERSION)
 find_package(Threads REQUIRED)
 
 add_library(esp_core STATIC
@@ -24,6 +32,8 @@ add_library(esp_core STATIC
   ${ESP_SRC}/core/Token.cpp
 )
 target_include_directories(esp_core PUBLIC ${ESP_SRC} ${ESP_SRC}/core)
+
+target_compile_definitions(esp_core PUBLIC ESP_VERSION="${ESP_RELEASE_VERSION}")
 
 add_library(esp_platform STATIC
   ${ESP_SRC}/platform/ConfigStore.cpp

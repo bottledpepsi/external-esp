@@ -1,6 +1,7 @@
 # Command line
-
 (`mcesp --help` prints the options; this page has what does not fit there.)
+
+`mcesp --version` prints the version from the `VERSION` file, plus the build id when CMake could run `git describe`.
 
 ## Exit codes
 

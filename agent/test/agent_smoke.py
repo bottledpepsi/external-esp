@@ -45,6 +45,7 @@ def build(java_home):
     javac, jar = tool("javac", java_home), tool("jar", java_home)
     srcs = [os.path.join(AGENT, "src", "mcradar", f) for f in os.listdir(os.path.join(AGENT, "src", "mcradar")) if f.endswith(".java")]
     run([javac, "--release", "8", "-Xlint:-options", "-d", os.path.join(OUT, "agent")] + srcs)
+    shutil.copy(os.path.join(AGENT, "..", "VERSION"), os.path.join(OUT, "agent", "mcradar", "VERSION"))
     jar_path = os.path.join(OUT, "esp-agent.jar")
     run([jar, "cfm", jar_path, os.path.join(AGENT, "manifest.mf"), "-C", os.path.join(OUT, "agent"), "."])
     t = os.path.join(HERE, "src")
@@ -294,6 +295,9 @@ def run_case(case, java_home, jar, timeout):
     if (case == "fake-v5") != ("[DEBUG] [agent] verbose logging is on" in agent_log):
         problems.append("DEBUG line 'verbose logging is on' present=%s but verbose option was %s" % ("[DEBUG]" in agent_log, case == "fake-v5"))
     want = NEGOTIATION.get(case, "overlay reads up to v4, agent writes up to v%d -> sending v4" % AGENT_MAX)
+    release = open(os.path.join(AGENT, "..", "VERSION")).read().strip()
+    if "Starting esp-agent %s (" % release not in agent_log:
+        problems.append("agent log does not name the release version %s" % release)
     if want not in agent_log:
         problems.append("agent log has no wire-version negotiation line %r (esp_agent.log: %r)" % (want, agent_log[:300]))
     return dgs, problems, time.time() - t0

@@ -237,7 +237,7 @@ bool EspOverlay::KeyEdge(int vk)
 std::string EspOverlay::CopyDiagnostics()
 {
     diag::AppContext ctx;
-    ctx.version = kEspVersion;
+    ctx.version = EspVersionText();
     ctx.agentLog = opt_.exportDir / "esp_agent.log";
     ctx.token = opt_.token;
     ctx.renderer = gfx_.IsGpu() ? "GPU (D3D11 flip swap chain + DirectComposition + Direct2D device context)" : "legacy (DIB + UpdateLayeredWindow)";
@@ -1035,6 +1035,7 @@ void EspOverlay::RenderFrame(const RECT& r, bool /*gameFocused*/)
         hud::Facts f;
         f.visible = visible_;
         f.demo = opt_.demo;
+        f.version = kEspVersion;
         f.replay = replayMode_;
         f.view = std::clamp(settings_.viewMode, 0, 2);
         f.gpu = gfx_.IsGpu();

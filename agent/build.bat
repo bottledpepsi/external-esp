@@ -4,5 +4,6 @@ cd /d "%~dp0"
 if exist out rmdir /s /q out
 mkdir out
 javac --release 8 -Xlint:-options -d out src\mcradar\*.java || exit /b 1
+copy /y ..\VERSION out\mcradar\VERSION >nul || exit /b 1
 jar cfm esp-agent.jar manifest.mf -C out . || exit /b 1
 echo built %cd%\esp-agent.jar

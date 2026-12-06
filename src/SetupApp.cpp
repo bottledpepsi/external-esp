@@ -112,7 +112,7 @@ namespace
     {
         if (!Ask("Copy a diagnostics report (redacted) to the clipboard, to paste into a bug report?", true)) return;
         diag::AppContext ctx;
-        ctx.version = kEspVersion;
+        ctx.version = EspVersionText();
         ctx.agentLog = opt.exportDir / "esp_agent.log";
         ctx.settings = "port = " + std::to_string(opt.port) + "\nagent hz = " + std::to_string(opt.agentHz) + "\ntoken check = " + (opt.requireAuth ? "on" : "off") + "\n";
         if (clipboard::SetText(diag::Collect(ctx))) std::printf("Copied. It has your user name, folders and player names removed - read it before posting.\n");

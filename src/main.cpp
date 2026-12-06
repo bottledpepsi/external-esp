@@ -105,6 +105,11 @@ int main(int argc, char** argv)
             PrintUsage();
             return 0;
         }
+        else if (a == "--version")
+        {
+            std::printf("mcesp %s\n", EspVersionText().c_str());
+            return exitcode::kOk;
+        }
         else if (a == "--verbose" || a == "-v")
         {
             elog::SetLevel(elog::Level::Debug);
@@ -231,7 +236,7 @@ int main(int argc, char** argv)
     if (diagnostics)
     {
         diag::AppContext ctx;
-        ctx.version = kEspVersion;
+        ctx.version = EspVersionText();
         ctx.agentLog = opt.exportDir / "esp_agent.log";
         ctx.settings = "port = " + std::to_string(opt.port) + "\nagent hz = " + std::to_string(opt.agentHz) + "\ntoken check = " + (opt.requireAuth ? "on" : "off") + "\n";
         const std::string report = diag::Collect(ctx);

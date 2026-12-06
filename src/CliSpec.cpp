@@ -23,6 +23,7 @@ namespace cli
             {"--list", "", N, KA, "", 0, 0, "Start", "list the running Minecraft/java processes and exit"},
             {"--setup", "", N, KA, "", 0, 0, "Start", "check this PC (settings folder, agent, port, Java, Minecraft) and say what to fix; runs by itself on the very first start"},
             {"--help", "-h", N, KA, "", 0, 0, "Start", "print this text and exit"},
+            {"--version", "", N, KA, "", 0, 0, "Start", "print the version and exit"},
 
             {"--port", "", R, KI, "N", 1, 65535, "Agent", "UDP port for the agent stream (default 47615); one overlay per port"},
             {"--hz", "", R, KI, "N", 1, 240, "Agent", "agent snapshot rate (default 120, or the AgentHz setting); more = smoother, a little more CPU in the game"},

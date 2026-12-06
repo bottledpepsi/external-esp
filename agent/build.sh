@@ -4,5 +4,6 @@ set -e
 cd "$(dirname "$0")"
 rm -rf out && mkdir out
 javac --release 8 -Xlint:-options -d out src/mcradar/*.java
+cp ../VERSION out/mcradar/VERSION
 jar cfm esp-agent.jar manifest.mf -C out .
 echo "built $(pwd)/esp-agent.jar"

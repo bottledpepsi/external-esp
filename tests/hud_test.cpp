@@ -33,6 +33,16 @@ int main()
     CHECK(t.Line(0) == "external-esp  |  active  |  262 fps  |  118 Hz  |  age 6 ms  |  loss 0.0%");
     CHECK(!t.Alert(0));
 
+    // ---- the version follows the name in both modes ----
+    {
+        Facts f = Healthy();
+        f.version = "0.1.0";
+        t.Build(Mode::Compact, f);
+        CHECK(t.Line(0) == "external-esp 0.1.0  |  active  |  262 fps  |  118 Hz  |  age 6 ms  |  loss 0.0%");
+        t.Build(Mode::Detailed, f);
+        CHECK(t.Line(0).rfind("external-esp 0.1.0  |  active", 0) == 0);
+    }
+
     // ---- Compact: a second line only when something needs attention ----
     {
         Facts f = Healthy();

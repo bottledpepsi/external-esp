@@ -29,7 +29,7 @@ public final class Agent {
         AgentConfig cfg = AgentConfig.parse(args, unused);
         current = cfg;
         Log.init(cfg.exportDir, cfg.verbose);
-        Log.info("Starting (Java " + System.getProperty("java.version") + ", port " + cfg.port + ", export " + cfg.exportDir + ")");
+        Log.info("Starting esp-agent " + AgentVersion.VALUE + " (Java " + System.getProperty("java.version") + ", port " + cfg.port + ", export " + cfg.exportDir + ")");
         int wire = cfg.negotiatedWire();
         Log.debug("verbose logging is on");
         Log.info("Wire protocol: overlay reads up to v" + cfg.wire + ", agent writes up to v" + Snapshot.WIRE_VERSION + " -> sending v" + wire
