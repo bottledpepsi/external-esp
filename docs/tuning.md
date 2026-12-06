@@ -1,6 +1,6 @@
 # Tuning values
 
-These settings live in `esp_config.json` (and in profiles) and are edited in the ADVANCED tab (next patches). The ranges and defaults are written once, in `src/core/Tunables.cpp`; the settings file's checks use the same table, so a value outside its range is reported and clamped like any other (docs/config.md).
+These settings live in `esp_config.json` (and in profiles) and are edited in the ADVANCED tab. The ranges and defaults are written once, in `src/core/Tunables.cpp`; the settings file's checks use the same table, so a value outside its range is reported and clamped like any other (docs/config.md).
 **The defaults are the values the smoothing was tuned with. Change one only when you have a reason, and compare with the readout.**
 
 | Key | Default | Range (step) | What it does |
@@ -18,6 +18,29 @@ These settings live in `esp_config.json` (and in profiles) and are edited in the
 `SmootherBaselineMs`, `SmootherBlendTauMs`, `SmootherMaxAheadMs` and `SmootherTickMs` are applied to the running overlay at once. `AgentHz` reaches the **running** game too: when the slider rests for 0.6 s the overlay runs the attach helper again with the new `hz`, and the agent (which supports being loaded a second time, `Agent.reload`) switches rate without restarting anything. The note under the slider says what happened. It retries a failed change after 5 s, at most three times, and then says so; moving the slider again starts over. With auto-inject off (`--no-inject`, you start the game with `-javaagent` yourself) nothing is attached for you: the note says to restart the game with `hz=N` (docs/launchers.md) or use `--hz N`. `--hz N` on the command line wins over the saved value for that run.
 
 Files written before these keys existed simply get the defaults; no migration is involved.
+
+## How the smoother uses them, and how to adjust
+
+`src/core/Smoother.h`. Two different methods are used:
+
+* **Camera and the local player's view angles** are extrapolated: speed = (newest - an older sample) / time, where the older sample is the
+  first one at least `SmootherBaselineMs` old. The guess reaches at most `SmootherMaxAheadMs` and never more than twice that time span.
+  When a new sample shows the guess was wrong, the difference is faded out with time constant `SmootherBlendTauMs`.
+* **Positions of players** glide from the previous value to the new one over `SmootherTickMs`, as the game draws them between ticks.
+
+| You see | Try |
+|---|---|
+| boxes tremble while you turn | raise the baseline a few ms, or the agent rate |
+| boxes trail behind quick turns | lower the blend time; check the HUD's data age |
+| overshoot when a turn stops | lower the maximum extrapolation |
+| moving players lag or stutter on a slow server | raise the game tick |
+
+Change one value at a time and use "view: both" to compare raw and smoothed.
+
+Fixed in the code (not settings): no extrapolation when the two samples are under 0.8 ms or over 250 ms apart or the view mode
+changed; a disagreement over 2 blocks or 30 degrees is treated as a cut, not faded; a player who jumps more than 8 blocks is not glided;
+sample times are the agent's stamp plus the smallest (arrival - stamp) of the last 5 one-second buckets, reset if it jumps by over 2 s.
+The compile-time macros `SMOOTHER_BASELINE` and `SMOOTHER_BLEND_TAU` set two of the defaults.
 
 ## Far players (`PlayerMinPx`)
 

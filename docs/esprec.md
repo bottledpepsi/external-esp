@@ -43,7 +43,7 @@ mcesp --record session.esprec
 ```
 
 Every datagram the UDP thread receives is copied into a preallocated 8 MiB ring buffer and written by a separate thread
-(`src/Recorder.*`): the UDP thread does no allocation, takes no lock and does no file I/O, and if the disk stalls for so long that the
+(`src/core/Recorder.*`): the UDP thread does no allocation, takes no lock and does no file I/O, and if the disk stalls for so long that the
 ring fills up, datagrams are **dropped and counted** (shown in the HUD as `REC n (m dropped)` and in the log) rather than slowing the
 overlay down. This includes datagrams that the live socket loop would have discarded (newest wins) and datagrams that do not parse
 (they are the interesting ones in a bug report). `t_ns` is taken per datagram at `recvfrom` time, a few microseconds earlier than the
@@ -66,12 +66,15 @@ The overlay covers the whole monitor (like `--screen`), does not look for Minecr
 * A **progress bar** at the bottom of the screen shows elapsed / total time, the speed, `paused`, and a yellow tick for every bookmark.
 The HUD shows `REPLAY n/total  speed  [PAUSED]`.
 
-What is replayed, in `src/Replay.*`: every datagram in order, parsed by the same `ParseDatagram` and published by the same
+What is replayed, in `src/core/Replay.*`: every datagram in order, parsed by the same `ParseDatagram` and published by the same
 `StreamIngest::Publish` as live data, at its recorded arrival time divided by the speed. Two deliberate differences from live:
 datagrams are published one by one (a replay never skips the ones the live "newest wins" socket drain would have skipped), and the
 agent's `T` sample stamp is rewritten so that `arrival - T` keeps the recorded transport jitter at 1x and stays consistent at other
 speeds and across loops (the smoother derives its clock offset from exactly that difference). A recording that was cut off plays up to its
 last complete record. `--replay` cannot be combined with `--demo` or `--record`.
+
+Replay checks neither the session token nor the release version, so recordings made by other releases still play if their wire
+version is readable.
 
 ## Compatibility rules
 
@@ -91,7 +94,7 @@ complete record; a partial last record is reported as `Truncated` and dropped. R
 
 ## Sizes
 
-About 100-250 bytes of framing per second at 120 Hz (16 bytes per datagram) on top of the datagrams, which are a few hundred bytes
+About 1.9 KB of framing per second at 120 Hz (16 bytes per datagram) on top of the datagrams, which are a few hundred bytes
 to a few KB each (the item list, every ~100 ms, dominates). Expect single-digit MB per minute. There is no compression in
 format version 1; a compressed variant would use a `flags` bit or a new `format_version`.
 
