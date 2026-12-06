@@ -1,13 +1,14 @@
 # Compatibility: what is claimed, what was verified, and how
 
-Written at the end of "Phase 2". The rule used throughout: a thing is called verified only for the exact way it was checked; "synthetic" is never "works on version X".
+Written at the end of "Phase 2"; the Minecraft table was updated on 2026-12-05. The "not verified" entries below describe what the code's authors could check; where the owner's report covers one (building with the CLion toolchain, running on real Windows), the table above wins. The rule used throughout: a thing is called verified only for the exact way it was checked; "synthetic" is never "works on version X".
 Environment of the verification below: Linux sandbox, JDK 17 / 21 / 25 (OpenJDK), g++ 13, mingw-w64 11 cross-compiler (GCC 13, real Windows headers), Wine 9.0 + Xvfb + Mesa software GL.
 **No Windows machine, no real GPU, no real Minecraft, no launcher was available.**
 
 ## Minecraft versions
 | version | status | evidence |
 |---|---|---|
-| 26.1 (vanilla) | reported working by the project owner before Phase 2 (camera pose, item ESP, GPU renderer) | not reproducible here; **no dump from it exists in the repo** |
+| 26.1 (vanilla), Java 25.0.1 | confirmed by the project owner, 2026-12-05, commit `3791cca`: builds in CLion on Windows, ESP works in game, boxes smooth | not reproducible in the test environment; **no dump from it exists in the repo**; the 0.1.0 release changes were not re-run |
+| 1.21.11 | untested since the item fixes | |
 | every other version, Fabric/Forge/NeoForge | **unknown** | 0 real fixtures. Two synthetic fixtures (dumps of this repo's own fake games) prove the dump -> rebuilt game -> discovery round trip, nothing about a version |
 
 How to change that: `mcesp --selftest` on a version, send `esp_selftest.txt` + `esp_structure.json`; drop the structure in `agent/test/fixtures/<version>/` with `real: true` (docs/fixtures.md).

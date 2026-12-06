@@ -1,19 +1,38 @@
 # external-esp (C++ port)
 
-External Direct2D overlay for a **local Minecraft Java world** (single-player / LAN with two accounts on your own PC).
-A version-independent Java agent is loaded into the game's JVM; it streams players, dropped items (with enchantments/tags),
-and the **game's own camera and FOV** over loopback UDP. The C++ app draws boxes / skeletons / tracers / names / health /
-items / minimap in a transparent click-through window, with the original tool's 7-tab config window, friends (with real skin
-faces) and profiles.
+A transparent overlay that draws boxes, names, items and a minimap over **Minecraft Java**, and a Java agent that supplies the data.
+The agent is loaded into the game's JVM, finds players, items and the game's camera by class structure, and streams them over loopback
+UDP; the C++ overlay draws them with Direct2D.
 
-> Scope: written for reverse-engineering practice on worlds you control. Do not use it on servers you do not own.
+## Scope
+For **single-player or LAN testing with two accounts you own**, as reverse-engineering practice.
+
+It is **not** a cheat for public servers: do not use it on servers you do not control. It does not hide from other software or evade
+anti-cheat, and will not be changed to. It is not affiliated with Mojang or Microsoft (THIRD_PARTY_NOTICES.md).
+
+## Quick start
+1. Get `mcesp.exe`: from a release zip (check it against the `.sha256` file), or build it (below). You also need a JDK or a game
+   runtime that can attach (docs/launchers.md).
+2. Start Minecraft and join your world.
+3. Run `mcesp`. The first start runs a checklist and says what is missing.
+4. Move the mouse a little so the camera can be found. **Insert** opens the settings, **Delete** toggles the ESP, **hold End 3 s** exits.
+
+No Minecraft at hand: `mcesp --demo`.
+
+## Compatibility
+| Minecraft | Java | Status | Evidence |
+|---|---|---|---|
+| 26.1 (vanilla) | 25.0.1 | **confirmed** | the project owner, 2026-12-05, commit `3791cca`: builds in CLion on Windows, ESP works in game, boxes smooth. Not re-run since the 0.1.0 release changes (version check, `--version`, HUD title) |
+| 1.21.11 | not recorded | **untested** | not re-tested since the item fixes |
+| any other version, Fabric / Forge / NeoForge | | **untested** | no evidence |
+| synthetic fake games in `agent/test/fixtures` (not Minecraft) | 17, 21, 25 | **fixture only** | agent tests; they prove nothing about a real version |
+
+"confirmed" needs a report from a real game. Details: docs/compatibility.md.
 
 ```
-Minecraft JVM ──(JVM Attach API)── esp-agent.jar ──UDP 127.0.0.1:47615──▶ UdpListener thread
- (finds players/items/camera by structure,                                  │ immutable snapshot, pointer swap
-  exports esp_layout.json)                                                  ▼
-            EspOverlay (UI thread): Smoother → Camera → EspRenderer + ConfigUi → Gfx (D2D) → UpdateLayeredWindow
-                                              SkinCache thread: WinHTTP + WIC  → friend avatars
+Minecraft JVM --(Attach API)-- esp-agent.jar --UDP 127.0.0.1:47615--> UdpListener thread
+                                                                         | immutable snapshot, pointer swap
+                     main thread: Smoother -> Camera -> EspRenderer + ConfigUi -> Gfx (Direct2D, GPU or GDI)
 ```
 
 ## Build (MinGW-w64, C++20)
@@ -99,7 +118,7 @@ Tabs: GENERAL · PLAYERS (+friends) · TRACERS · ITEMS · MINIMAP · PROFILES �
 * Phase 2 (compatibility/robustness), see docs/compatibility.md for what each piece was and was not verified with: structure dumps and **fixtures** (a fake game rebuilt from `esp_structure.json`, 2 synthetic ones ship, 0 real);
   discovery **fallback chains** with fixture variants; the agent's reload on a second load; the self-test; the process-selection, inject-retry, device-recovery, window-state and adapter-choice logic as portable tested headers;
   the whole exe **cross-compiled against real Windows headers** (mingw-w64 11 on Linux) and its non-graphical paths run under Wine.
-* **Not tested:** a real Minecraft install, real-Windows behavior (click-through/focus, `DwmFlush` pacing, Attach on Windows), the live Mojang/Crafatar services, and discovery against real Minecraft classes. Treat the first run as a test; read `esp_log.txt`, `esp_agent.log`, `esp_layout.json`.
+* **Not tested by the authors of the code** (the owner's report in the compatibility table is separate): a real Minecraft install, real-Windows behavior (click-through/focus, `DwmFlush` pacing, Attach on Windows), the live Mojang/Crafatar services, and discovery against real Minecraft classes. Treat the first run as a test; read `esp_log.txt`, `esp_agent.log`, `esp_layout.json`.
 
 ## Known limits
 * **Camera/FOV discovery is heuristic.** It needs a few seconds of head movement; if the renderer's FOV method has a different signature in your version, the pose is still exact but FOV falls back to the config value (HUD/GENERAL tab say which). Zoom/FOV mods may differ.
