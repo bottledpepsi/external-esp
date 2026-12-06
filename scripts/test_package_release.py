@@ -76,6 +76,12 @@ class PackageTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.run_it()
 
+    def test_missing_file_is_named(self):
+        os.remove(self.path("repo/CHANGELOG.md"))
+        with self.assertRaises(SystemExit) as c:
+            self.run_it()
+        self.assertIn("CHANGELOG.md", str(c.exception))
+
 
 if __name__ == "__main__":
     unittest.main()

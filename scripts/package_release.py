@@ -14,8 +14,11 @@ def fail(msg):
 
 
 def read(path):
-    with open(path, "rb") as fh:
-        return fh.read()
+    try:
+        with open(path, "rb") as fh:
+            return fh.read()
+    except OSError as e:
+        fail("cannot read %s: %s" % (path, e.strerror))
 
 
 def jar_version(jar):
