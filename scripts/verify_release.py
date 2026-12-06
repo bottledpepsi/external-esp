@@ -34,9 +34,10 @@ def verify(zpath, tag, runner=run_exe):
             with open(os.path.join(root, name), "rb") as fh:
                 if hashlib.sha256(fh.read()).hexdigest() != digest:
                     fail("checksum mismatch: " + name)
-        words = runner(os.path.join(root, "mcesp.exe")).split()
-        if words[:2] != ["mcesp", version]:
-            fail("mcesp.exe reports %r, the tag says %s" % (" ".join(words), version))
+        out = runner(os.path.join(root, "mcesp.exe"))
+        # other lines (log output) may precede it: look for the line "mcesp <version> ..."
+        if not any(line.split()[:2] == ["mcesp", version] for line in out.splitlines()):
+            fail("mcesp.exe --version does not report %s (the tag); it printed:\n%s" % (version, out))
     print("verified %s: %d files, mcesp.exe %s starts" % (os.path.basename(zpath), len(sums), version))
 
 

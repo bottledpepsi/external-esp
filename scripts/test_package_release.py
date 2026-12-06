@@ -95,6 +95,14 @@ class PackageTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             vr.verify(self.path("bad.zip"), "1.2.3", runner)
 
+    def test_verify_with_log_lines_before_the_version(self):
+        # what the real exe printed on the Windows runner: the logger's session banner comes first
+        out = ("03:03:50.272 [INFO ] [esp] ===========================================\n"
+               "03:03:50.273 [INFO ] [esp] external-esp (C++)  session started  2026-12-06 03:03:50\n"
+               "03:03:50.273 [INFO ] [esp] ===========================================\n"
+               "mcesp 1.2.3 (build 1.2.3)\n")
+        vr.verify(self.run_it(), "1.2.3", lambda exe: out)
+
     def test_missing_file_is_named(self):
         os.remove(self.path("repo/CHANGELOG.md"))
         with self.assertRaises(SystemExit) as c:
