@@ -1,4 +1,4 @@
-# Wire format (agent -> overlay)
+# Wire format (agent -> overlay), versions 1 to 6
 
 The agent sends one UDP datagram (to `127.0.0.1:47615`) about 120 times a second. It is plain UTF-8 text, one record per line. The producer
 is `agent/src/mcradar/Snapshot.java` (`encode`), the consumer is `src/core/Wire.cpp` (`ParseDatagram`). `tests/data/wire/*.dgram` are real encoder
@@ -22,6 +22,87 @@ E <id> <kind> <x> <y> <z> <w|-> <h|-> <health|-> <label|->           v6: any oth
 `-` means "unknown". Columns are separated by spaces or tabs, lines by `\n` (a trailing `\r` is ignored), unknown tags and lines shorter
 than two characters are skipped. Versions 1 (yaw only), 2 (+ pitch, health), 3 and 4 (+ `T`, `F`) are still parsed; v5 adds the `K` line, v6 the `E` lines.
 
+## Versions
+
+| v | Adds | Notes |
+|---|---|---|
+| 1 | `S`, `L`, `P` (name, position, yaw) | parsed; no agent in this tree writes it |
+| 2 | pitch and health on `L` / `P` | parsed only |
+| 3 | `C` camera, `I` dropped items; width, height, uuid on `L` / `P` | parsed only |
+| 4 | `T` sample stamp, `F` list marker | the oldest the current agent writes |
+| 5 | `K` session token, `Q` session and number | required by the default overlay |
+| 6 | `E` other entities, `X` inspector rows | newest |
+
+The `V` release-version line is not tied to a protocol number (v4 and later).
+
+Compatibility rules:
+* A parser accepts v1-v6 and rejects any other number. Unknown line tags are skipped, so a line may be added without a new number if
+  ignoring it is harmless.
+* A tag is honoured only from the version that introduced it.
+* A datagram without `F` from v4 on keeps the previous item and entity lists.
+* Parsing is more lenient than the running overlay: by default it also requires the token (v5+) and the matching `V` line, so in
+  practice it runs with its own agent only. `--no-auth` and `--allow-version-mismatch` relax that.
+
+## Examples
+
+Each block below is parsed by `tests/wire_doc_test.cpp`, with no line ignored.
+
+```wire v1
+MCRADAR 1
+S ok
+L Alice 100.0 64.0 -50.0 12.5
+P Bob 90.5 70.0 -60.25 12.5
+```
+
+```wire v2
+MCRADAR 2
+S ok
+L Alice 100.0 64.0 -50.0 12.5 -3.25 17.5
+P Bob 90.5 70.0 -60.25 - - -
+```
+
+```wire v3
+MCRADAR 3
+S ok
+C 97.93 65.62 -45.45 -175.83 18.91 68.02 2
+L Alice 100.0 64.0 -50.0 12.5 -3.25 17.5 0.6 1.8 069a79f4-44e9-4726-a5be-fca90e38aaf5
+I 98.0 64.0 -52.0 - - 37 minecraft:cobblestone - -
+```
+
+```wire v4
+MCRADAR 4
+V 0.1.0
+T 123456789012345
+S ok
+L Alice 100.0 64.0 -50.0 12.5 -3.25 17.5 0.6 1.8 -
+F 1
+I 98.0 64.0 -52.0 0.25 0.25 1 minecraft:diamond_sword minecraft:sharpness@5 -
+```
+
+```wire v5
+MCRADAR 5
+K 0123456789abcdef0123456789abcdef
+Q abcdef01 7
+V 0.1.0
+T 123456789012345
+S ok
+P Bob 90.5 70.0 -60.25 12.5 -3.25 17.5 0.6 1.8 -
+```
+
+```wire v6
+MCRADAR 6
+K 0123456789abcdef0123456789abcdef
+Q abcdef01 8
+V 0.1.0
+T 123456789022345
+S ok
+F 1
+E 1234567 1 92.5 64.0 -47.25 0.6 1.95 20.0 Zombie
+X 1234567 class Zombie
+```
+
+Real encoder output: `tests/data/wire/*.dgram`.
+
 ## Version handshake
 
 Both programs are built from the same source and should be rebuilt together, but a mismatch (old jar next to a new exe, or the other way round)
@@ -33,9 +114,9 @@ must not fail silently:
   (`Wire protocol: overlay reads up to v4, agent writes up to v4 -> sending v4`), with a warning when the sides disagree.
 * **Agent -> overlay**: the header says which version follows. `ParseDatagramEx` reports `Ok`, `NotOurs` (not `MCRADAR <n>`: some other program, or garbage) or
   `UnsupportedVersion` (n outside 1..`kMaxVersion`). When an agent of an unreadable version is heard and nothing readable has come in for 3 s, the HUD status line
-  says *"agent speaks wire protocol v6, this overlay reads v1-v4: rebuild mcesp.exe and esp-agent.jar together"* (and the log warns once per version). A readable but
-  old agent (v1-v3: no `T` stamps) is flagged too: *"agent speaks the old wire protocol v3 (this overlay: v4): rebuild esp-agent.jar ..."*.
-* `mcesp --no-inject` users pass the same option by hand: `-javaagent:esp-agent.jar=port=47615;hz=120;wire=4`.
+  says *"agent speaks wire protocol v7, this overlay reads v1-v6: rebuild mcesp.exe and esp-agent.jar together"* (and the log warns once per version). A readable but
+  old agent (v1-v3: no `T` stamps) is flagged too: *"agent speaks the old wire protocol v3 (this overlay: v6): rebuild esp-agent.jar ..."*.
+* `mcesp --no-inject` prints the full line with these options: `-javaagent:esp-agent.jar=port=47615;hz=120;wire=6;token=...`.
 
 ## Release version (`V`)
 

@@ -1,4 +1,4 @@
-// Wire.h - parser for the agent's UDP datagrams (the format is documented in docs/wire.md and agent/src/mcradar/Snapshot.java).
+// Wire.h - parser for the agent's UDP datagrams (the format is documented in docs/wire-format.md and agent/src/mcradar/Snapshot.java).
 //
 //   MCRADAR 4                                                           (v4 = v3 + the T and F lines below)
 //   K <token>                                                           v5: the session token the overlay gave the agent (see Token.h)
@@ -14,7 +14,7 @@
 // "MCRADAR 1" (yaw only), "MCRADAR 2" (+ pitch, health) and "MCRADAR 3" are still accepted. '-' = unknown.
 //
 // The datagram comes from another process, so the parser treats it as untrusted: numbers must be plain finite decimals inside sane
-// ranges, counts and string lengths are capped, text is forced to valid UTF-8 without control characters. See "Limits" in docs/wire.md.
+// ranges, counts and string lengths are capped, text is forced to valid UTF-8 without control characters. See "Limits" in docs/wire-format.md.
 #pragma once
 #include "Types.h"
 #include <cstddef>
@@ -27,7 +27,7 @@ namespace wire
     inline constexpr int kMaxVersion = 6; // what the overlay tells the agent it can read (agent option wire=N); v4 = T and F lines, v5 = + K (session token), v6 = + E (other entities)
     inline constexpr int kEntityVersion = 6; // first version with the E lines
 
-    // ---- limits (docs/wire.md) ----
+    // ---- limits (docs/wire-format.md) ----
     inline constexpr size_t kMaxPlayers = 256; // P lines kept per datagram
     inline constexpr size_t kMaxItems = 1024; // I lines kept per datagram
     inline constexpr size_t kMaxEntities = 512; // E lines kept per datagram

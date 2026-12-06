@@ -167,7 +167,7 @@ ASan + UBSan (including `float-cast-overflow`, which `-fsanitize=undefined` does
 Pushing a tag `vX.Y.Z` builds the release zip and attaches it to a GitHub release (docs/releasing.md).
 
 ## Documentation
-docs/architecture.md, docs/threading.md, docs/wire.md, docs/data-sources.md, docs/tuning.md, docs/config.md, docs/cli.md, docs/ui.md,
+docs/architecture.md, docs/threading.md, docs/wire-format.md, docs/data-sources.md, docs/tuning.md, docs/config.md, docs/cli.md, docs/ui.md,
 docs/hotkeys.md, docs/setup.md, docs/launchers.md, docs/selftest.md, docs/diagnostics.md, docs/esprec.md, docs/logging.md,
 docs/pacing.md, docs/releasing.md. Security: SECURITY.md. Changes: CHANGELOG.md.
 

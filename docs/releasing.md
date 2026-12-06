@@ -11,5 +11,5 @@
 The script refuses: a tag that is not `v` + `VERSION`, a missing or undated changelog section, a jar or exe of another version, and an
 exe that imports the libstdc++ or libgcc DLLs.
 
-**Exe and jar** always come from the same version; the overlay refuses a different one (docs/wire.md). Source for a GPL binary release
+**Exe and jar** always come from the same version; the overlay refuses a different one (docs/wire-format.md). Source for a GPL binary release
 is the tagged commit, which GitHub attaches to the release as source archives.
