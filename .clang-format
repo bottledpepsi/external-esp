@@ -1,0 +1,13 @@
+# Close to the existing style, for NEW AND CHANGED lines only (git clang-format). The tree is deliberately not mass-formatted.
+BasedOnStyle: Microsoft
+ColumnLimit: 0
+IndentWidth: 4
+PointerAlignment: Left
+NamespaceIndentation: All
+AccessModifierOffset: -4
+SortIncludes: Never
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: AllIfsAndElse
+AllowShortLoopsOnASingleLine: true
+AllowShortBlocksOnASingleLine: Always
+AllowShortCaseLabelsOnASingleLine: true

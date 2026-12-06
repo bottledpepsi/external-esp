@@ -19,7 +19,8 @@ docs/windows-checklist.md. Fake games prove nothing about a Minecraft version.
 
 ## Code style
 * C++20; `src/core` includes only standard and core headers (docs/architecture.md; the build enforces it).
-* Match the style of the surrounding code.
+* Match the surrounding code. `.clang-format` is close to it: format only the lines you touch (`git clang-format`). The tree is
+  deliberately not mass-formatted.
 * Java must compile with `--release 8`.
 * Untrusted input is counted and dropped, never asserted on. Do not log per frame or per datagram.
 
