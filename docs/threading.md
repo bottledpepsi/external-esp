@@ -7,7 +7,7 @@ so a slow console or disk delays whoever logs; do not log per frame or per datag
 | thread | owner | does | talks to others through |
 |---|---|---|---|
 | main (UI + render) | `EspOverlay` | window messages, `ConfigUi`, `Smoother`, `EspRenderer`, `Gfx`, settings files | everything below |
-| UDP receive | `UdpListener` | recv, parse, authenticate, number check, `Recorder::Record` | `StreamIngest`: immutable snapshot, `shared_ptr` swapped under a mutex; atomics for counters |
+| UDP receive | `UdpListener` | recv, parse, authenticate, version and number checks, `Recorder::Record` | `StreamIngest`: immutable snapshot, `shared_ptr` swapped under a mutex; atomics for counters |
 | replay (instead of UDP) | `ReplayDriver` | `ReplayPlayer::Pump` | same `StreamIngest`; atomic requests and positions |
 | recorder writer | `Recorder` | drains the ring to the file | single-producer single-consumer ring, `head_` / `tail_` acquire-release |
 | attach helper watcher | `AgentInjector` | runs the Java attach helper | atomics; `msg_` under a mutex; `cfg_` is not changed after construction |
@@ -16,7 +16,7 @@ so a slow console or disk delays whoever logs; do not log per frame or per datag
 
 ## Rules
 
-* One producer per `StreamIngest`. `SetAuth` and `SetSeqCheck` are called before that producer starts.
+* One producer per `StreamIngest`. `SetAuth`, `SetExpectedVersion` and `SetSeqCheck` are called before that producer starts.
 * While a `ReplayDriver` runs, the `ReplayPlayer` belongs to it. The main thread reads only what `Load` fixed (`Count`, `DurationNs`,
   `TimeNsOf`) and the driver's atomics.
 * The recorder outlives the listener; the listener stops first.

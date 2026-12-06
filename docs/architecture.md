@@ -10,6 +10,29 @@ src/            app logic that also builds on a test host                       
 `cmake/EspCore.cmake` defines the two libraries for both builds: `CMakeLists.txt` (the Windows overlay) and `tests/CMakeLists.txt`
 (any C++20 compiler; CI runs it on Linux, also under ASan+UBSan and TSan).
 
+## Modules
+| Part | Where | Does |
+|---|---|---|
+| Java agent | `agent/src/mcradar/` | `Attach` loads it; `Probe` and the scanners find players, camera, items and entities by structure; `Snapshot` encodes one datagram |
+| Receive | `src/UdpListener.*`, `src/core/StreamIngest.*`, `src/core/Wire.*` | loopback socket, parse, token, version and sequence checks, publish |
+| Smooth | `src/core/Smoother.h`, `src/core/EntityTracker.h`, `src/core/DeathTracker.h` | a pose for every rendered frame (docs/tuning.md) |
+| Camera | `src/core/Camera.h` | world to screen |
+| Draw | `src/EspRenderer.*`, `src/ConfigUi.*` -> `Canvas` -> `src/Gfx.*` | boxes, labels, minimap, settings window |
+| Run | `src/main.cpp`, `src/EspOverlay.*`, `src/AgentSupervisor.*`, `src/AgentInjector.*` | options, window, frame loop, finding the game and attaching |
+| Record | `src/core/Recorder.*`, `src/core/Replay.*`, `src/core/EspRec.*` | docs/esprec.md |
+
+## Data flow
+1. The agent samples the game (default 120 Hz), stamps the sample (`System.nanoTime`) and sends one datagram to `127.0.0.1:47615`.
+   Items and other entities are polled less often, after the send, and travel in datagrams marked `F 1`.
+2. The UDP thread drains the socket. Each datagram is parsed and checked (token, then release version, then sequence number); only the
+   newest valid one of a drain is published, as an immutable snapshot swapped under a mutex.
+3. Each frame the main thread waits for the swap chain (GPU), takes the newest snapshot, pushes it into the `Smoother` if it is new,
+   and asks for the pose at "now" (`PredictInto`).
+4. The camera comes from the agent's exact pose and FOV, or is rebuilt from the local player's eye and angles.
+5. `EspRenderer` and `ConfigUi` draw through `Canvas`; `Gfx` presents.
+
+Threads and hand-offs: docs/threading.md.
+
 ## The dependency rule
 
 A file in `src/core` includes only C++ standard headers (`<name>`) and other `src/core` headers (`"Name.h"`). No `windows.h`, d3d, dcomp,
