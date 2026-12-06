@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Tests package_release.py with stand-in files (no real exe is needed). Run: python3 scripts/test_package_release.py"""
+import hashlib, os, sys, tempfile, unittest, zipfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import package_release as pr
+
+
+class PackageTest(unittest.TestCase):
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory()
+        self.d = self.t.name
+        self.put("repo/VERSION", b"1.2.3\n")
+        self.put("repo/CHANGELOG.md", b"## [1.2.3] - 2026-01-01\n")
+        self.put("repo/LICENSE", b"license")
+        self.put("repo/README.md", b"readme")
+        self.put("repo/docs/a.md", b"doc")
+        with zipfile.ZipFile(self.path("a.jar"), "w") as z:
+            z.writestr("mcradar/VERSION", "1.2.3\n")
+        self.jar = pr.read(self.path("a.jar"))
+        self.put("embedded.exe", b"MZ 1.2.3 " + self.jar)
+        self.put("bare.exe", b"MZ 1.2.3")
+        self.put("static.txt", b"DLL Name: KERNEL32.dll\n")
+        self.put("dyn.txt", b"DLL Name: libwinpthread-1.dll\n")
+        self.put("cxx.txt", b"DLL Name: libstdc++-6.dll\n")
+        self.put("COPYING", b"winpthreads license")
+        self.put("libwinpthread-1.dll", b"dll")
+
+    def tearDown(self):
+        self.t.cleanup()
+
+    def path(self, n):
+        return os.path.join(self.d, n)
+
+    def put(self, n, b):
+        os.makedirs(os.path.dirname(self.path(n)), exist_ok=True)
+        with open(self.path(n), "wb") as fh:
+            fh.write(b)
+
+    def run_it(self, exe="embedded.exe", imports="static.txt", extra=(), lic=True):
+        args = ["--repo", self.path("repo"), "--exe", self.path(exe), "--jar", self.path("a.jar"), "--imports", self.path(imports), "--out", self.path("out")]
+        if lic:
+            args += ["--runtime-license", self.path("COPYING")]
+        return pr.main(args + list(extra))
+
+    def names(self, z):
+        with zipfile.ZipFile(z) as f:
+            return {n.split("/", 1)[1] for n in f.namelist()}
+
+    def test_embedded_static(self):
+        z = self.run_it(extra=["--tag", "v1.2.3"])
+        n = self.names(z)
+        self.assertTrue({"mcesp.exe", "LICENSE", "README.md", "CHANGELOG.md", "SHA256SUMS.txt", "docs/a.md", "licenses/winpthreads-COPYING"} <= n)
+        self.assertNotIn("esp-agent.jar", n)
+        self.assertNotIn("libwinpthread-1.dll", n)
+        with zipfile.ZipFile(z) as f:
+            root = f.namelist()[0].split("/")[0]
+            for line in f.read(root + "/SHA256SUMS.txt").decode().splitlines():
+                digest, name = line.split("  ")
+                self.assertEqual(digest, hashlib.sha256(f.read(root + "/" + name)).hexdigest())
+        self.assertTrue(pr.read(z + ".sha256").startswith(hashlib.sha256(pr.read(z)).hexdigest().encode()))
+
+    def test_jar_and_dll_when_needed(self):
+        z = self.run_it(exe="bare.exe", imports="dyn.txt", extra=["--dll", self.path("libwinpthread-1.dll")])
+        self.assertTrue({"esp-agent.jar", "libwinpthread-1.dll"} <= self.names(z))
+
+    def test_refusals(self):
+        self.put("old.exe", b"MZ 0.0.1")
+        for kwargs in ({"imports": "dyn.txt"}, {"imports": "cxx.txt"}, {"exe": "old.exe"}, {"lic": False}, {"extra": ["--tag", "v9.9.9"]}):
+            with self.subTest(kwargs=kwargs), self.assertRaises(SystemExit):
+                self.run_it(**kwargs)
+        self.put("repo/CHANGELOG.md", b"## [1.2.3] - not yet tagged\n")
+        with self.assertRaises(SystemExit):
+            self.run_it(extra=["--tag", "v1.2.3"])
+        self.put("repo/VERSION", b"1.2.4\n")
+        with self.assertRaises(SystemExit):
+            self.run_it()
+
+
+if __name__ == "__main__":
+    unittest.main()
