@@ -29,6 +29,9 @@ Linker libs: `d2d1 dwrite` (Direct2D/DirectWrite) · `dwmapi` (DwmFlush = VSync)
 `winhttp` (skin downloads) · `windowscodecs ole32 uuid` (PNG decoding via WIC) · `bcrypt` (the per-session token). **Do not pass `-mwindows`** - the console subsystem is intentional (logs also go to `esp_log.txt`).
 Do not use `-static`: it fails on CLion 2026's bundled GCC 15 (`undefined reference to __intrinsic_setjmpex`). Instead only libwinpthread is linked statically (`--whole-archive`), which makes the exe one file; CMake and `build-all.bat` test that at build time and fall back to copying `libwinpthread-1.dll` next to the exe if the toolchain cannot do it (the build log says which happened).
 
+## Releases
+Pushing a tag `vX.Y.Z` builds the release zip and attaches it to a GitHub release (docs/releasing.md).
+
 ## Continuous integration
 `.github/workflows/ci.yml` runs on every push and pull request: the core tests on Linux, the agent on JDK 17/21/25 (build, Java tests, smoke test against the
 fake games) and a Windows MinGW-w64 build with the native tests. The Windows job prints its `g++` version in the step summary (it uses MSYS2's current

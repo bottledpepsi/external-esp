@@ -8,8 +8,10 @@ name: CI
 
 on:
   push:
+    branches: ["**"] # tags are built by release.yml, which calls this workflow
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -34,6 +36,8 @@ jobs:
         run: cmake --build build/tests -j "$(nproc)"
       - name: Test
         run: ctest --test-dir build/tests --output-on-failure
+      - name: Release script tests
+        run: python3 scripts/test_package_release.py
 
   sanitizers:
     name: ${{ matrix.name }}
@@ -170,13 +174,20 @@ jobs:
           else
             echo 'libwinpthread is linked statically: nothing to ship but the exe and the jar'
           fi
-          ls -l dist
+          cp dist-imports.txt dist/imports.txt
+          # the winpthreads license has to travel with a released binary (scripts/package_release.py refuses to build the zip without it)
+          mkdir -p dist/licenses
+          find "$MINGW_PREFIX/share/licenses" -type f -path '*winpthread*' -exec cp {} dist/licenses/ \;
+          if [ -z "$(ls -A dist/licenses)" ]; then echo '::warning::no winpthreads license file found in the toolchain: a release from this build would fail'; fi
+          ls -lR dist
       - name: Start-up check (plain Windows PATH, nothing from MSYS2)
         shell: cmd
         run: |
           set PATH=%SystemRoot%\System32;%SystemRoot%
           cd dist
           mcesp.exe --help
+          if errorlevel 1 exit /b 1
+          mcesp.exe --version
           if errorlevel 1 exit /b 1
       - name: Upload exe and jar (and the DLL if it was needed)
         uses: actions/upload-artifact@v4
