@@ -1,3 +1,13 @@
+# Line endings: LF in the repository; Windows scripts are checked out with CRLF.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.sh text eol=lf
+
+# Test data is compared byte for byte
 *.esprec binary
-*.golden.json text eol=lf
 *.dgram binary
+*.golden.json text eol=lf
+*.jar binary
+*.png binary
+*.zip binary

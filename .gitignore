@@ -9,3 +9,15 @@
 /agent/test/out-smoke/
 /cmake-build-debug/
 /dist/
+/cmake-build-*/
+__pycache__/
+# written by running the tool or the tests next to the sources
+/esp_log*.txt
+/esp_agent.log
+/esp_layout.json
+/esp_structure.json
+/esp_selftest.txt
+/esp_pacing.txt
+/esp_items_debug.txt
+/*.esprec
+/*.esprec.bookmarks.json
