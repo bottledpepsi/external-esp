@@ -121,6 +121,10 @@ Tabs: GENERAL · PLAYERS (+friends) · TRACERS · ITEMS · MINIMAP · PROFILES �
 ## Exe and jar versions
 The overlay refuses an agent of another release (docs/wire.md). After upgrading, restart Minecraft: a running game keeps the old agent.
 
+## License
+Copyright (C) 2026 bottledpepsi. Licensed under the GNU General Public License, version 3 only (SPDX `GPL-3.0-only`), see `LICENSE`.
+There is no warranty. Third-party notices and a note on Minecraft: `THIRD_PARTY_NOTICES.md`.
+
 ## Layout
 `src/core/` portable C++ library, `src/platform/` its operating-system calls, `src/` app logic and the Windows overlay (docs/architecture.md) ·
 `agent/src/mcradar/` Java (Agent, Attach, Probe, AuxSearch, CameraScanner, ItemScanner, Tags, Mem/Acc/FieldPath, Snapshot) + `build.bat|sh` + `test/` fake game · `tests/` host unit tests.
