@@ -8,6 +8,9 @@ in the same commit. Tests, refactors and typo fixes need none. To release: renam
 
 ## [Unreleased]
 
+### Changed
+- Releases accept tags with or without `v`, are checked on Windows, and are attached to a release made on the website.
+
 ## [0.1.0] - not yet tagged
 
 First numbered version. The entries below were reconstructed from the git history of 2026-10-15 to 2026-12-05; no earlier releases exist.

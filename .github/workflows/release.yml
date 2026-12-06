@@ -1,9 +1,15 @@
-# Tagged release: runs all of CI, then zips the Windows build and attaches it to the GitHub release (docs/releasing.md).
+# Tagged release (docs/releasing.md): runs all of CI, zips the Windows build, checks the zip on a clean Windows runner and attaches it to the
+# GitHub release of the tag. Creating a release with a new tag on the website pushes that tag, so it starts this too; the release is created
+# here only if it does not exist yet.
 name: Release
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["v[0-9]*", "[0-9]*"]
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -12,12 +18,10 @@ jobs:
   ci:
     uses: ./.github/workflows/ci.yml
 
-  release:
+  package:
     name: release zip
     needs: ci
     runs-on: ubuntu-24.04
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -32,13 +36,49 @@ jobs:
           if [ -f "$a/libwinpthread-1.dll" ]; then args+=(--dll "$a/libwinpthread-1.dll"); fi
           for f in "$a"/licenses/*; do if [ -f "$f" ]; then args+=(--runtime-license "$f"); fi; done
           python3 scripts/package_release.py "${args[@]}"
-      - name: Release notes from the changelog
-        run: |
-          set -eu
-          v="${GITHUB_REF_NAME#v}"
-          awk -v h="## [$v]" 'index($0, h) == 1 { on = 1; next } on && /^## \[/ { exit } on' CHANGELOG.md > build/notes.md
-          test -s build/notes.md
-      - name: Create the GitHub release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-package
+          path: build/release/
+          if-no-files-found: error
+
+  verify:
+    name: check the zip on Windows
+    needs: package
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-package
+          path: build/release
+      - name: Unpack, compare checksums, start the exe
+        shell: bash
+        run: python scripts/verify_release.py build/release/*.zip --tag "$GITHUB_REF_NAME"
+
+  publish:
+    name: attach to the GitHub release
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-package
+          path: build/release
+      - name: Upload to the release, creating it if needed
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" build/release/*.zip build/release/*.sha256 --verify-tag --title "external-esp ${GITHUB_REF_NAME#v}" --notes-file build/notes.md
+        run: |
+          set -eu
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            # made on the website: keep its title and notes
+            gh release upload "$GITHUB_REF_NAME" build/release/*.zip build/release/*.sha256 --clobber
+          else
+            v="${GITHUB_REF_NAME#v}"
+            awk -v h="## [$v]" 'index($0, h) == 1 { on = 1; next } on && /^## \[/ { exit } on' CHANGELOG.md > build/notes.md
+            test -s build/notes.md
+            gh release create "$GITHUB_REF_NAME" build/release/*.zip build/release/*.sha256 --verify-tag --title "external-esp $v" --notes-file build/notes.md
+          fi

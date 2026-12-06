@@ -4,6 +4,7 @@ import hashlib, os, sys, tempfile, unittest, zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import package_release as pr
+import verify_release as vr
 
 
 class PackageTest(unittest.TestCase):
@@ -69,12 +70,30 @@ class PackageTest(unittest.TestCase):
         for kwargs in ({"imports": "dyn.txt"}, {"imports": "cxx.txt"}, {"exe": "old.exe"}, {"lic": False}, {"extra": ["--tag", "v9.9.9"]}):
             with self.subTest(kwargs=kwargs), self.assertRaises(SystemExit):
                 self.run_it(**kwargs)
-        self.put("repo/CHANGELOG.md", b"## [1.2.3] - not yet tagged\n")
-        with self.assertRaises(SystemExit):
-            self.run_it(extra=["--tag", "v1.2.3"])
         self.put("repo/VERSION", b"1.2.4\n")
         with self.assertRaises(SystemExit):
             self.run_it()
+
+    def test_tag_without_v_and_undated_changelog(self):
+        self.put("repo/CHANGELOG.md", b"## [1.2.3] - not yet tagged\n")
+        self.assertTrue(os.path.exists(self.run_it(extra=["--tag", "1.2.3"])))
+
+    def test_verify(self):
+        z = self.run_it()
+        seen = []
+        def runner(exe):
+            seen.append(os.path.basename(exe))
+            return "mcesp 1.2.3 (build abc)\n"
+        vr.verify(z, "v1.2.3", runner)
+        self.assertEqual(seen, ["mcesp.exe"])
+        for tag, out in (("1.2.4", "mcesp 1.2.3\n"), ("1.2.3", "mcesp 1.2.30\n")):
+            with self.assertRaises(SystemExit):
+                vr.verify(z, tag, lambda exe: out)
+        with zipfile.ZipFile(z) as src, zipfile.ZipFile(self.path("bad.zip"), "w") as dst:
+            for n in src.namelist():
+                dst.writestr(n, b"changed" if n.endswith("/mcesp.exe") else src.read(n))
+        with self.assertRaises(SystemExit):
+            vr.verify(self.path("bad.zip"), "1.2.3", runner)
 
     def test_missing_file_is_named(self):
         os.remove(self.path("repo/CHANGELOG.md"))

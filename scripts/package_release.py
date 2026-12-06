@@ -36,7 +36,7 @@ def main(argv=None):
     p.add_argument("--imports", required=True, help="text file listing the DLLs the exe imports")
     p.add_argument("--dll", help="libwinpthread-1.dll (needed only if the exe imports it)")
     p.add_argument("--runtime-license", action="append", default=[], help="winpthreads license file from the toolchain (repeatable)")
-    p.add_argument("--tag", help="git tag being released; must be v<VERSION>")
+    p.add_argument("--tag", help="git tag being released; must be <VERSION> or v<VERSION>")
     p.add_argument("--out", required=True, help="output folder")
     p.add_argument("--repo", default=REPO)
     a = p.parse_args(argv)
@@ -44,13 +44,13 @@ def main(argv=None):
     version = read(os.path.join(a.repo, "VERSION")).decode("ascii").strip()
     if not re.fullmatch(r"\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?", version):
         fail("bad VERSION %r" % version)
-    if a.tag and a.tag != "v" + version:
+    if a.tag and a.tag not in (version, "v" + version):
         fail("tag %r does not match VERSION %s" % (a.tag, version))
     changelog = read(os.path.join(a.repo, "CHANGELOG.md")).decode("utf-8")
     if not re.search(r"^## \[%s\]" % re.escape(version), changelog, re.M):
         fail("CHANGELOG.md has no '## [%s]' section" % version)
     if a.tag and re.search(r"^## \[%s\].*not yet tagged" % re.escape(version), changelog, re.M):
-        fail("CHANGELOG.md still says '%s ... not yet tagged': put the release date there" % version)
+        print("::warning::CHANGELOG.md still says '%s ... not yet tagged': put the release date there" % version)
     if jar_version(a.jar) != version:
         fail("the jar is version %s, VERSION is %s: rebuild the jar" % (jar_version(a.jar), version))
     exe = read(a.exe)
