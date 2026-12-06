@@ -3,6 +3,7 @@
 //   MCRADAR 4                                                           (v4 = v3 + the T and F lines below)
 //   K <token>                                                           v5: the session token the overlay gave the agent (see Token.h)
 //   Q <session> <seq>                                                   v5: agent session (8 hex) and datagram number, for loss / reorder accounting
+//   V <version>                                                         v4+: the agent's release version (the VERSION file), see StreamIngest
 //   T <nanoTime>                                                        v4: instant the agent read the game state (agent clock, ns)
 //   S <status text>
 //   C <x> <y> <z> <yaw> <pitch> <fov|-> <mode>                          the game camera (mode 1 first / 2 third-back / 3 third-front)
@@ -40,6 +41,7 @@ namespace wire
     inline constexpr size_t kMaxEnchantTextBytes = 1024;
     inline constexpr size_t kMaxTagsBytes = 4096;
     inline constexpr size_t kMaxTokenBytes = 64;
+    inline constexpr size_t kMaxVersionBytes = 32; // the V line
     inline constexpr double kMaxCoord = 1.0e8; // |x|, |y|, |z|: the world border is 3e7
     inline constexpr double kMaxAngle = 1.0e6; // degrees (yaw is unwrapped and can accumulate)
     inline constexpr double kMaxHealth = 1.0e5;

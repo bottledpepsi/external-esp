@@ -66,6 +66,8 @@ final class Snapshot {
     int wire = 4;
     /** Session token written as the K line when wire >= 5 (null = none). */
     String token;
+    /** The V line: the release version of this agent (null or "unknown" = no line). */
+    String agentVersion;
     /** Wire v5 Q line: this agent run's random id and the running datagram number (1, 2, ...; 0 = not numbered, no Q line). */
     int session;
     long seq;
@@ -75,6 +77,7 @@ final class Snapshot {
      * Wire format v4 (UTF-8), one UDP datagram per snapshot. Free text is percent-encoded (no spaces).
      * v4 = v3 + the T and F lines; the C++ side still reads v1..v3.
      *   MCRADAR 4
+     *   V <version>                                                         release version (the VERSION file)
      *   T <nanoTime>                                                        sample instant (agent's System.nanoTime)
      *   S <status text>
      *   C <x> <y> <z> <yaw> <pitch> <fov|-> <mode>                          camera (optional)
@@ -94,6 +97,7 @@ final class Snapshot {
         sb.append("MCRADAR ").append(wire).append('\n');
         if (wire >= 5 && token != null && !token.isEmpty()) sb.append("K ").append(token).append('\n');   // session token: the overlay drops datagrams without it
         if (wire >= 5 && seq > 0) sb.append("Q ").append(String.format(Locale.ROOT, "%08x", session)).append(' ').append(seq & 0xFFFFFFFFL).append('\n');   // loss / reorder accounting
+        if (agentVersion != null && !agentVersion.equals("unknown")) sb.append("V ").append(agentVersion).append('\n');
         if (hasSampleTime) sb.append("T ").append(sampleNs).append('\n');
         sb.append("S ").append(status.replace('\n', ' ')).append('\n');
         if (camera != null) {

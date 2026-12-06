@@ -118,6 +118,9 @@ Tabs: GENERAL · PLAYERS (+friends) · TRACERS · ITEMS · MINIMAP · PROFILES �
 | `agent jar not found` | run `agent\build.bat` **before** building the exe (it is embedded at build time), or pass `--jar` |
 | `agent ok: ... 0 item(s) [items A/B ent]` | `B` = entities the agent can see, `A` = how many were recognised as item entities. `B = 0`: entity container not found (see `esp_agent.log`, "Entity container"). `B > 0, A = 0`: open `esp_items_debug.txt` (written ~5-35 s after the problem starts, next to `esp_layout.json`) - it lists each entity class, what is reachable from it and where the search stopped. Send that file + `esp_agent.log`. |
 
+## Exe and jar versions
+The overlay refuses an agent of another release (docs/wire.md). After upgrading, restart Minecraft: a running game keeps the old agent.
+
 ## Layout
 `src/core/` portable C++ library, `src/platform/` its operating-system calls, `src/` app logic and the Windows overlay (docs/architecture.md) ·
 `agent/src/mcradar/` Java (Agent, Attach, Probe, AuxSearch, CameraScanner, ItemScanner, Tags, Mem/Acc/FieldPath, Snapshot) + `build.bat|sh` + `test/` fake game · `tests/` host unit tests.

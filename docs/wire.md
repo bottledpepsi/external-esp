@@ -7,6 +7,7 @@ outputs that the C++ tests parse (see `agent/test/README.md`).
 ```
 MCRADAR 6                                                            header: protocol version (1-6 accepted)
 K <token>                                                            v5: the session token (see below), second line
+V <version>                                                          release version of the agent (see below), v4+
 Q <session> <seq>                                                    v5: agent run id (8 hex) and datagram number, for loss accounting
 T <nanoTime>                                                         v4: instant the agent read the game state (agent clock, ns)
 S <status text>                                                      status line shown in the HUD
@@ -35,6 +36,14 @@ must not fail silently:
   says *"agent speaks wire protocol v6, this overlay reads v1-v4: rebuild mcesp.exe and esp-agent.jar together"* (and the log warns once per version). A readable but
   old agent (v1-v3: no `T` stamps) is flagged too: *"agent speaks the old wire protocol v3 (this overlay: v4): rebuild esp-agent.jar ..."*.
 * `mcesp --no-inject` users pass the same option by hand: `-javaagent:esp-agent.jar=port=47615;hz=120;wire=4`.
+
+## Release version (`V`)
+
+The exe and the jar must come from the same release (the `VERSION` file). The agent writes `V <version>` in every datagram; the overlay drops
+datagrams whose version differs or is missing, and the HUD says which versions it saw. `--allow-version-mismatch` turns the check off. It
+compares the release number only: two builds of different commits with the same `VERSION` pass. Older parsers skip the line, so the wire
+protocol number did not change. A jar embedded in the exe always matches **unless an older agent is still loaded in the running game**:
+attaching again reuses the classes already loaded, so restart Minecraft after upgrading.
 
 ## Session token (v5)
 

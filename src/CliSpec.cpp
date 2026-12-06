@@ -33,6 +33,7 @@ namespace cli
             {"--agent-pacer", "", R, KW, "sleep|hybrid", 0, 0, "Agent", "how the agent waits for its next tick: sleep (default) or hybrid (spins the last ~2 ms; precise, costs CPU in the game)"},
             {"--token", "", R, KA, "T", 0, 0, "Agent", "use this session token instead of a random one (16-64 letters/digits; with --no-inject pass the same to the agent)"},
             {"--no-auth", "", N, KA, "", 0, 0, "Agent", "accept datagrams without / with any session token (not recommended)"},
+            {"--allow-version-mismatch", "", N, KA, "", 0, 0, "Agent", "accept an agent whose release version differs from this exe (for development; not recommended)"},
 
             {"--screen", "", N, KA, "", 0, 0, "Display", "cover the whole primary monitor instead of tracking the game window"},
             {"--gdi", "", N, KA, "", 0, 0, "Display", "use the legacy CPU renderer (layered window) instead of the GPU swap chain"},

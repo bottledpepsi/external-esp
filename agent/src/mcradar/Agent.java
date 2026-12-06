@@ -157,6 +157,7 @@ public final class Agent {
                     final AgentConfig.Route route = cfg.route();   // port, token and wire from ONE moment: a reload may be switching all three
                     snap.wire = route.wire;
                     snap.token = route.token;
+                    snap.agentVersion = AgentVersion.VALUE;
                     snap.session = session;
                     snap.seq = ++seqCounter;
                     byte[] data = snap.encode();

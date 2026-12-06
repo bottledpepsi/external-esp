@@ -177,6 +177,14 @@ ParseResult ParseDatagramEx(const char* data, size_t len, WorldSnapshot& out)
             else ignore();
             continue;
         }
+        if (tag == 'V' && version >= 4)
+        {
+            bool ok = !body.empty() && body.size() <= wire::kMaxVersionBytes;
+            for (char c : body) ok = ok && ((c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '.' || c == '+' || c == '-');
+            if (ok) snap.agentVersion = std::string(body);
+            else ignore();
+            continue;
+        }
         if (tag == 'K' && version >= 5)
         {
             Tokens t{body};

@@ -133,5 +133,6 @@ struct WorldSnapshot
     bool hasWireSeq = false;
     uint32_t wireSession = 0, wireSeq = 0;
     std::string token; // wire v5: the K line (empty when absent); checked by StreamIngest, never used after that
+    std::string agentVersion; // the V line: the agent's release version (empty when absent); checked by StreamIngest
     int protocolVersion = 0; // the "MCRADAR <n>" the datagram announced (0 for the demo)
 };

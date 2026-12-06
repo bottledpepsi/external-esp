@@ -583,6 +583,8 @@ int EspOverlay::Run()
     else if (!opt_.demo)
     {
         udp_.Ingest().SetAuth(opt_.requireAuth, opt_.token);
+        if (!opt_.allowVersionMismatch) udp_.Ingest().SetExpectedVersion(kEspVersion);
+        else LOG_WARN("Agent version check is OFF (--allow-version-mismatch).");
         if (!opt_.requireAuth) LOG_WARN("Session token check is OFF (--no-auth): any program that can reach 127.0.0.1:%d can feed this overlay.", static_cast<int>(opt_.port));
         if (!udp_.Start())
         {

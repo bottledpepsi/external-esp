@@ -163,6 +163,7 @@ int main(int argc, char** argv)
         else if (a == "--record" && i + 1 < argc) opt.recordPath = argv[++i];
         else if (a == "--token" && i + 1 < argc) opt.token = argv[++i];
         else if (a == "--no-auth") opt.requireAuth = false;
+        else if (a == "--allow-version-mismatch") opt.allowVersionMismatch = true;
         else if (a == "--replay" && i + 1 < argc) opt.replayPath = argv[++i];
         else if (a == "--replay-speed" && i + 1 < argc) opt.replaySpeed = std::atof(argv[++i]);
         else if (a == "--replay-loop") opt.replayLoop = true;

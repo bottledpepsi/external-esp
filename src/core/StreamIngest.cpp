@@ -19,6 +19,11 @@ bool StreamIngest::OnDatagram(const char* data, size_t len, Clock::time_point ar
         NoteAuthFailure(a, snap->protocolVersion);
         return false;
     }
+    if (!VersionMatches(*snap))
+    {
+        NoteVersionMismatch(*snap);
+        return false;
+    }
     if (!NoteSequence(*snap)) return false;
     Publish(std::move(snap), arrived);
     return true;
@@ -95,6 +100,21 @@ void StreamIngest::NoteAuthFailure(Auth why, int version)
     authNs_ = now_().time_since_epoch().count();
 }
 
+void StreamIngest::NoteVersionMismatch(const WorldSnapshot& snap)
+{
+    ++rejected_;
+    const bool first = versionMismatches_.fetch_add(1) == 0; // one log line per run: a mismatched agent sends 120 a second
+    const std::string theirs = snap.agentVersion.empty() ? std::string("without a version") : "version " + snap.agentVersion;
+    const std::string text = "agent " + theirs + ", this overlay is " + expectedVersion_ +
+                             ": use the jar from the same release and restart Minecraft (or start mcesp with --allow-version-mismatch)";
+    {
+        std::lock_guard<std::mutex> lk(mtx_);
+        versionProblem_ = text;
+    }
+    versionNs_ = now_().time_since_epoch().count();
+    if (first) LOG_WARN("Datagrams dropped: %s", text.c_str());
+}
+
 void StreamIngest::NoteRejected(const ParseResult& why)
 {
     ++rejected_;
@@ -129,6 +149,11 @@ std::string StreamIngest::ProtocolProblem(Clock::time_point now) const
             return b;
         }
         return "datagrams with a wrong session token are being ignored (another program on the port, or an agent from another session)";
+    }
+    if (versionMismatches_.load() != 0 && !acceptedRecent && n - versionNs_.load() <= window)
+    {
+        std::lock_guard<std::mutex> lk(mtx_);
+        return versionProblem_;
     }
     const int v = acceptedVersion_.load();
     if (acceptedRecent && v != 0 && v < wire::kTimestampVersion)

@@ -53,6 +53,15 @@ public:
     void NoteAuthFailure(Auth why, int version); // counts it; remembers why for the HUD message
     uint64_t AuthFailures() const { return authFailures_.load(); }
 
+    // ---- release version (V line, the VERSION file) ----
+    // Both programs must come from the same release. With an expected version set, a datagram whose V line differs or is missing is dropped
+    // (counted, never published). "" or "unknown" (a build made without the VERSION file, replay, tests) turns the check off. It compares
+    // the release number only, not the git commit. Call before the producer thread starts.
+    void SetExpectedVersion(std::string v) { expectedVersion_ = v == "unknown" ? std::string() : std::move(v); }
+    bool VersionMatches(const WorldSnapshot& snap) const { return expectedVersion_.empty() || snap.agentVersion == expectedVersion_; }
+    void NoteVersionMismatch(const WorldSnapshot& snap); // counts it, logs once, remembers the text for the HUD
+    uint64_t VersionMismatches() const { return versionMismatches_.load(); }
+
     // ---- datagram numbering (wire v5 Q line) ----
     // The agent numbers its datagrams within a session. NoteSequence() is called for EVERY authenticated datagram - also the ones the live
     // socket loop will not publish because a newer one is already waiting - so gaps mean real loss. Returns false for a datagram that
@@ -103,6 +112,10 @@ private:
     bool requireToken_ = false;
     std::string token_;
     std::atomic<uint64_t> authFailures_{0};
+    std::string expectedVersion_; // set before the producer starts, then read only
+    std::atomic<uint64_t> versionMismatches_{0};
+    std::atomic<int64_t> versionNs_{0};
+    std::string versionProblem_; // guarded by mtx_
     std::atomic<int> authWhy_{0}, authVersion_{0}; // Auth value (1 NoToken / 2 BadToken) and the protocol version of the last failure
     std::atomic<int64_t> authNs_{0};
     uint64_t seq_ = 0; // producer thread only

@@ -41,6 +41,7 @@ int RunSelfTest(const AppOptions& opt)
     // 2. The UDP side: the same listener and token check as the overlay.
     UdpListener udp(opt.port);
     udp.Ingest().SetAuth(opt.requireAuth, opt.token);
+    if (!opt.allowVersionMismatch) udp.Ingest().SetExpectedVersion(kEspVersion);
     if (!udp.Start())
     {
         facts.udpBound = false;
@@ -90,7 +91,11 @@ int RunSelfTest(const AppOptions& opt)
     }
     facts.packets = udp.PacketCount();
     const uint64_t rejected = udp.Ingest().RejectedCount();
+    const uint64_t wrongVersion = udp.Ingest().VersionMismatches();
     udp.Stop();
+    if (wrongVersion)
+        std::printf("WARNING: %llu datagram(s) came from an agent of another release (this exe: %s). Use the matching jar and restart Minecraft.\n",
+                    static_cast<unsigned long long>(wrongVersion), kEspVersion);
 
     // 5. One report: the agent's lines, then what only the overlay can see.
     std::puts("");

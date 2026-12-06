@@ -80,6 +80,9 @@ def common(dgs, problems):
         problems.append("%d datagrams but %d T lines" % (len(dgs), len(stamps)))
     if any(b < a for a, b in zip(stamps, stamps[1:])):
         problems.append("T (nanoTime) stamps are not non-decreasing")
+    release = open(os.path.join(AGENT, "..", "VERSION")).read().strip()
+    if any(("V %s" % release) not in lines_of(d) for d in dgs):
+        problems.append("a datagram has no 'V %s' line" % release)
     if max(len(d) for d in dgs) > 65507:
         problems.append("datagram larger than one UDP packet")
     return True
@@ -138,6 +141,9 @@ def check_v5(dgs, problems):
     if not dgs:
         problems.append("no datagram received")
         return
+    release = open(os.path.join(AGENT, "..", "VERSION")).read().strip()
+    if any(("V %s" % release) not in lines_of(d) for d in dgs):
+        problems.append("a v5 datagram has no 'V %s' line" % release)
     bad = [d for d in dgs if not d.startswith(("MCRADAR 5\nK %s\n" % TOKEN).encode())]
     if bad:
         problems.append("%d of %d datagrams do not start with 'MCRADAR 5' + 'K <token>' (first bad: %r)" % (len(bad), len(dgs), bad[0][:60]))
