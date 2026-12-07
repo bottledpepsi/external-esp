@@ -3,7 +3,9 @@ package mcradar;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
 
 /**
@@ -194,6 +196,7 @@ final class CameraScanner {
     }
 
     private void buildDescribe() {
+        if (!decided) { describe = "camera: none found | fov=" + (fovMethod == null ? "unavailable" : fovMethod.getDeclaringClass().getName() + "." + fovMethod.getName() + " [" + fovStrategy + "] (player pose + game FOV)"); return; }
         describe = "camera: " + camPath.describe() + " | yaw=" + yawAcc.describe() + " | pitch=" + pitchAcc.describe() + " | match=" + matchStrategy
                 + " | fov=" + (fovMethod == null ? "unavailable (using configured FOV)" : fovMethod.getDeclaringClass().getName() + "." + fovMethod.getName() + " [" + fovStrategy + "]");
     }
@@ -201,9 +204,9 @@ final class CameraScanner {
     private void findFov() {
         try {
             Acc[] steps = camPath.steps;
-            if (steps.length < 2) return;
             Object cam = camPath.follow();
             if (cam == null) return;
+            if (steps.length < 2) { searchFovFromRoots(cam); return; }
             for (int len = steps.length - 1; len >= 1; len--) {                // the holder first, then each ancestor up to the root
                 List<Acc> head = new ArrayList<Acc>();
                 for (int i = 0; i < len; i++) head.add(steps[i]);
@@ -237,8 +240,76 @@ final class CameraScanner {
                     }
                 }
             }
+            if (searchFovFromRoots(cam)) return;
         } catch (Throwable t) { Log.info("FOV method search failed: " + t); }
     }
+
+    private static final int ROOT_FOV_DEPTH = 2, ROOT_FOV_OBJECTS = 3000;
+    private static final long ROOT_FOV_MS = 2000;
+    private long lastRootFovSearch;
+
+    /**
+     * Last resort for the FOV method: the game object that owns it is not on the camera's path. This happens when the camera hangs off a different
+     * singleton than the game (Forge 1.16.5: the tile-entity dispatcher holds the camera, the game renderer sits under Minecraft) or when the game has
+     * no camera object at all (1.7.10 - 1.12.2, which compute the view from the entity). Looks at most {@value #ROOT_FOV_DEPTH} fields below each
+     * self-typed static singleton, bounded in objects and time. `cam` may be null (only the (float, boolean) form is tried then).
+     */
+    private boolean searchFovFromRoots(Object cam) {
+        lastRootFovSearch = System.currentTimeMillis();
+        long deadline = lastRootFovSearch + ROOT_FOV_MS;
+        int visited = 0;
+        IdentityHashMap<Object, Boolean> seen = new IdentityHashMap<Object, Boolean>();
+        for (Acc root : p.singletonRoots()) {
+            Object ro = root.getObj(null);
+            if (ro == null || seen.put(ro, Boolean.TRUE) != null) continue;
+            ArrayDeque<Object[]> q = new ArrayDeque<Object[]>();      // {object, List<Acc> path}
+            List<Acc> rp = new ArrayList<Acc>(); rp.add(root);
+            q.add(new Object[] {ro, rp});
+            while (!q.isEmpty()) {
+                if (visited++ > ROOT_FOV_OBJECTS || System.currentTimeMillis() > deadline) return false;
+                Object[] n = q.poll();
+                Object o = n[0];
+                @SuppressWarnings("unchecked") List<Acc> path = (List<Acc>) n[1];
+                if (searchFov(o, cam)) {
+                    holderPath = new FieldPath(path);
+                    fovStrategy = "singleton " + path.get(0).describe() + ", " + (path.size() - 1) + " field(s) down";
+                    return true;
+                }
+                if (path.size() > ROOT_FOV_DEPTH) continue;
+                for (Acc a : p.refFieldsOf(o.getClass())) {
+                    Object k = a.getObj(o);
+                    if (k == null || Probe.isJdkish(k.getClass()) || Probe.isContainer(k) || p.isEntityClass(k.getClass()) || seen.put(k, Boolean.TRUE) != null) continue;
+                    List<Acc> np = new ArrayList<Acc>(path); np.add(a);
+                    q.add(new Object[] {k, np});
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Games without a camera object (1.7.10 - 1.12.2 build the view from the entity): the pose is the local player's eye and angles, the FOV is the
+     * game's own. First person only: the game does not expose where the third-person camera is. Null while no FOV method is known.
+     */
+    Snapshot.Cam readFovOnly(double[] eye, float yaw, float pitch) {
+        if (decided) return null;
+        try {
+            long now = System.currentTimeMillis();
+            if (fovMethod == null && now - lastRootFovSearch > ROOT_FOV_RETRY_MS && now - windowStart > 3000) {
+                if (searchFovFromRoots(null)) { fovOnly = true; buildDescribe(); Log.info("FOV found without a game camera. " + describe); }
+            }
+            if (fovMethod == null || !fovOnly) return null;
+            Object holder = holderPath.follow();
+            Object r = holder == null ? null : fovMethod.invoke(holder, 1.0f, Boolean.TRUE);
+            float f = r instanceof Number ? ((Number) r).floatValue() : Float.NaN;
+            if (f >= 20 && f <= 170) { lastFov = f; lastFovAt = now; }
+            else if (now - lastFovAt < 2000) f = lastFov;
+            else return null;
+            return new Snapshot.Cam(eye[0], eye[1], eye[2], yaw, pitch, f, 1);
+        } catch (Throwable t) { return null; }
+    }
+    private boolean fovOnly;
+    private static final long ROOT_FOV_RETRY_MS = 15000;
 
     /** A method of `holder` (any visibility) taking (Camera, float, boolean) or (float, boolean) that returns a plausible FOV. */
     private boolean searchFov(Object holder, Object cam) {
@@ -247,7 +318,7 @@ final class CameraScanner {
                 Class<?> rt = m.getReturnType();
                 if (rt != double.class && rt != float.class) continue;
                 Class<?>[] pt = m.getParameterTypes();
-                boolean withCam = pt.length == 3 && pt[0].isAssignableFrom(cam.getClass()) && pt[1] == float.class && pt[2] == boolean.class;
+                boolean withCam = cam != null && pt.length == 3 && pt[0].isAssignableFrom(cam.getClass()) && pt[1] == float.class && pt[2] == boolean.class;
                 boolean noCam = pt.length == 2 && pt[0] == float.class && pt[1] == boolean.class;
                 if (!withCam && !noCam) continue;
                 if (Modifier.isStatic(m.getModifiers())) continue;

@@ -302,6 +302,9 @@ final class Probe {
         return out;
     }
 
+    /** Every self-typed static singleton (Minecraft.instance and its like): the roots the FOV search starts from. */
+    List<Acc> singletonRoots() { return staticRoots(inst.getAllLoadedClasses(), true); }
+
     private List<Acc> staticRoots(Class<?>[] all, boolean selfTypedOnly) {
         List<Acc> roots = new ArrayList<Acc>();
         for (Class<?> c : all) {
@@ -895,6 +898,7 @@ final class Probe {
             ensureAux();
             if (localYawFresh) camScan.observe(eye, s.local.yaw, s.local.pitch);   // never learn from a held (stale) yaw
             s.camera = camScan.read(eye, s.local.yaw);
+            if (s.camera == null) s.camera = camScan.readFovOnly(eye, s.local.yaw, s.local.pitch);   // no game camera found: the player's pose with the game's own FOV, if that is known
             // Items change slowly: they are re-polled at 10 Hz by pollItemsIfDue() AFTER the snapshot was sent, so a slow
             // poll can never delay a camera sample, and they go on the wire only when they changed (itemsFresh).
             lastEye = eye;
@@ -912,7 +916,7 @@ final class Probe {
         if (cfg.dump) dumper.maybeWrite();
         s.status = s.local == null ? "connected, but local player not found (set user=NAME?)"
                                    : "agent ok: " + s.players.size() + " player(s), " + lastItems.size() + " item(s) [" + itemScan.summary() + "]"
-                                     + (playerRank > 0 ? " [players via " + playerSource() + "]" : "") + (s.camera == null ? ", camera: reconstructing" + (camScan.waitingForPitch ? " (look up or down once to calibrate)" : "") : (Float.isNaN(s.camera.fov) ? ", camera: exact, FOV: configured" : ", camera+FOV: exact") + (camScan.matchStrategy.contains("relaxed") ? " (relaxed match)" : ""));
+                                     + (playerRank > 0 ? " [players via " + playerSource() + "]" : "") + (s.camera == null ? ", camera: reconstructing" + (camScan.waitingForPitch ? " (look up or down once to calibrate)" : "") : (!camScan.decided ? ", camera: player pose + game FOV (first person)" : Float.isNaN(s.camera.fov) ? ", camera: exact, FOV: configured" : ", camera+FOV: exact") + (camScan.matchStrategy.contains("relaxed") ? " (relaxed match)" : ""));
         return s;
     }
 
