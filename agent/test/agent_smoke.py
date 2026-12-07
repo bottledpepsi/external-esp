@@ -51,6 +51,7 @@ def build(java_home):
     t = os.path.join(HERE, "src")
     run([javac, "-d", os.path.join(OUT, "fake"), os.path.join(t, "com/mojang/authlib/GameProfile.java"), os.path.join(t, "FakeGame.java"), os.path.join(t, "IdleJvm.java")])
     run([javac, "-d", os.path.join(OUT, "real"), os.path.join(t, "com/mojang/authlib/GameProfile.java"),
+         os.path.join(t, "it/unimi/dsi/fastutil/ints/Int2ObjectMap.java"),
          os.path.join(t, "it/unimi/dsi/fastutil/ints/Int2ObjectLinkedOpenHashMap.java"),
          os.path.join(t, "it/unimi/dsi/fastutil/objects/Object2IntOpenHashMap.java"), os.path.join(t, "RealisticGame.java")])
     return jar_path

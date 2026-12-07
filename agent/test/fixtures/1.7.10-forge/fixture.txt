@@ -1,0 +1,3 @@
+origin: owner dump, Forge 10.13.4.1614, Java 8, 2026-12-06
+real: true
+unreproducible: net.minecraft.entity.passive.EntitySheep

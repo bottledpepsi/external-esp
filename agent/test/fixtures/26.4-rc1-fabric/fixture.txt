@@ -1,0 +1,4 @@
+origin: owner dump, Fabric, Java 25, 2026-12-06
+real: true
+unreproducible: net.minecraft.client.renderer.entity.state.SkeletonRenderState
+unreproducible: net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball

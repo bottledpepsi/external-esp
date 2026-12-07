@@ -30,13 +30,16 @@ class, and that the snapshot has two other players, a camera, and every item wit
 
 **What a passing fixture means.** `real: false` fixtures are dumps of this repo's own fake games: they prove the round trip works and guard against
 regressions, nothing about a Minecraft version. The summary line counts them separately ("0 real, 2 synthetic passed"). Only a dump with `real: true` can
-support "version X is covered", and even then only as far as the dump goes (see the limits above: no decoy graphs, invented values, `final` dropped).
+support "version X is covered", and even then only as far as the dump goes (see the limits above: no decoy graphs, invented values, `final` dropped). The ten real dumps in the repo were taken by the project owner on 2026-12-06.
 
 **Adding a real version** (about two minutes):
 1. get `esp_structure.json` from that version (see above); read it once - it holds no names or values;
 2. `mkdir agent/test/fixtures/1.21.1-vanilla` (the version and the loader), copy it there as `structure.json`;
 3. write `fixture.txt`: `origin: <who dumped it, which launcher/loader, date>` and `real: true`;
 4. `sh agent/test/run-java-tests.sh`. A fixture that fails is the bug report: `FixtureTest` names the path or accessor that differs.
+`fixture.txt` may also carry `unreproducible: ClassA ClassB` (full class names): stack holders that the real game reported but that no entity container holds, so the
+fake game cannot contain them (a renderer, a render state, a sheep's dye-mixing grid). They are left out of what the test compares, and each one is listed in the
+fixture's own file with the reason in the commit that added it. `-Dfixture.verbose=1` shows the agent's log while a fixture runs.
 A dump taken where discovery already failed has no `camera.decided`, no items or no paths: the test then only asserts what the dump contains, which is
 exactly the information needed to see why the game is not understood.
 

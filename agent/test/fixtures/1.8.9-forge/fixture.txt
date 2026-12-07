@@ -1,0 +1,4 @@
+origin: owner dump, Forge 11.15.1.2318, Java 8, 2026-12-06
+real: true
+unreproducible: net.minecraft.block.BlockEnderChest net.minecraft.block.BlockChest net.minecraft.client.renderer.EntityRenderer
+unreproducible: net.minecraft.entity.passive.EntitySheep

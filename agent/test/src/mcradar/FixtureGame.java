@@ -50,6 +50,8 @@ public final class FixtureGame {
     public final boolean real;                          // fixture.txt says "real: true" - a dump from a real Minecraft, not from a fake game
     public final Map<String, Object> doc;
     Set<String> variants;
+    public List<Object> itemEntitiesForDebug() { return itemEntities; }
+    public final Set<String> unreproducible = new HashSet<String>();
     private final Map<String, Map<String, Object>> defs = new LinkedHashMap<String, Map<String, Object>>();
     private final Map<String, String> libKinds = new HashMap<String, String>();
     private final Map<String, Class<?>> cls = new LinkedHashMap<String, Class<?>>();
@@ -103,6 +105,10 @@ public final class FixtureGame {
         File meta = new File(dir, "fixture.txt");
         if (meta.exists()) real = Pattern.compile("^real:\\s*true\\s*$", Pattern.MULTILINE).matcher(new String(java.nio.file.Files.readAllBytes(meta.toPath()), Charset.forName("UTF-8"))).find();
         FixtureGame g = new FixtureGame(dir.getName(), real, MiniJson.obj(MiniJson.parse(json)), variants);
+        if (meta.exists()) {                                // "unreproducible: A, B" - stack holders of the real game that are no entity in any container (a renderer, a render state)
+            Matcher um = Pattern.compile("^unreproducible:\\s*(.*)$", Pattern.MULTILINE).matcher(new String(java.nio.file.Files.readAllBytes(meta.toPath()), Charset.forName("UTF-8")));
+            while (um.find()) for (String c : um.group(1).trim().split("[\\s,]+")) if (!c.isEmpty()) g.unreproducible.add(c);
+        }
         g.generate();
         g.buildScene();
         current = g;
@@ -113,7 +119,7 @@ public final class FixtureGame {
 
     private static final Pattern IDENT = Pattern.compile("[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*");
 
-    private static String src(String binary) {                 // binary class name -> source type
+    private String src(String binary) {                 // binary class name -> source type
         if (binary.startsWith("[")) {
             int d = 0;
             while (binary.charAt(d) == '[') d++;
@@ -131,10 +137,20 @@ public final class FixtureGame {
         return binary.startsWith("java.") || binary.startsWith("javax.") ? binary.replace('$', '.') : binary;
     }
 
-    private static String genericSrc(String g) {
+    /** A generic signature prints a nested class as Outer.Inner (or Outer$Inner); the dump defines it as Outer$Inner. */
+    private String nestedName(String n) {
+        if (n.startsWith("java.") || defs.containsKey(n)) return n;
+        for (int i = n.lastIndexOf('.'); i > 0; i = n.lastIndexOf('.', i - 1)) {
+            String t = n.substring(0, i) + "$" + n.substring(i + 1).replace('.', '$');
+            if (defs.containsKey(t)) return t;
+        }
+        return n;
+    }
+
+    private String genericSrc(String g) {
         Matcher m = IDENT.matcher(g);
         StringBuffer b = new StringBuffer();
-        while (m.find()) m.appendReplacement(b, Matcher.quoteReplacement(m.group().startsWith("java.") ? m.group().replace('$', '.') : m.group()));
+        while (m.find()) m.appendReplacement(b, Matcher.quoteReplacement(m.group().startsWith("java.") ? m.group().replace('$', '.') : nestedName(m.group())));
         m.appendTail(b);
         return b.toString();
     }
@@ -201,6 +217,10 @@ public final class FixtureGame {
         b.append("@SuppressWarnings({\"unchecked\", \"rawtypes\"})\npublic ").append("interface".equals(kind) ? "interface " : "abstract".equals(kind) ? "abstract class " : "class ").append(simple);
         String sup = MiniJson.str(d.get("super"));
         List<Object> ifs = MiniJson.arr(d.get("interfaces"));
+        if ("java.lang.Enum".equals(sup) || "java.lang.Record".equals(sup)) sup = null;           // an enum or record cannot be extended by source: a plain class has the same fields
+        else if ("java.util.AbstractList".equals(sup)) sup = "java.util.ArrayList";               // abstract JDK bases with abstract methods: the nearest concrete class
+        else if ("java.util.AbstractMap".equals(sup)) sup = "java.util.HashMap";
+        else if ("java.util.AbstractSet".equals(sup)) sup = "java.util.HashSet";
         if (sup != null && !"interface".equals(kind)) b.append(" extends ").append(src(sup));
         if (!ifs.isEmpty()) {
             b.append("interface".equals(kind) ? " extends " : " implements ");
@@ -236,7 +256,7 @@ public final class FixtureGame {
     }
 
     /** Names a class mentions that are neither defined nor loadable: they get empty stand-ins (collections where the dump said so). */
-    private void stubMissing(Map<String, String> sources) {
+    private void stubMissing(Map<String, String> sources, boolean erased) {
         Set<String> need = new HashSet<String>();
         for (Map<String, Object> d : defs.values()) {
             String sup = MiniJson.str(d.get("super"));
@@ -249,7 +269,13 @@ public final class FixtureGame {
                 if (t.startsWith("L") && t.endsWith(";")) t = t.substring(1, t.length() - 1);
                 need.add(t);
                 String g = MiniJson.str(f.get("g"));
-                if (g != null && g.indexOf('<') >= 0) { Matcher m = IDENT.matcher(g); while (m.find()) need.add(m.group()); }
+                if (!erased && g != null && g.indexOf('<') >= 0) { Matcher m = IDENT.matcher(g); while (m.find()) need.add(nestedName(m.group())); }
+            }
+        }
+        for (List<String[]> rl : roleMethods.values()) for (String[] r : rl) {          // a type only a role method mentions (the look vector's Vec3 in 1.7.10)
+            if (r[2].matches("[A-Za-z_$][\\w$.]*") && !defs.containsKey(r[2]) && !sources.containsKey(r[2]) && !loadable(r[2]) && !r[2].matches("int|long|double|float|boolean|byte|short|char|void")) {
+                int dot = r[2].lastIndexOf('.');
+                sources.put(r[2], (dot > 0 ? "package " + r[2].substring(0, dot) + ";\n" : "") + "public class " + r[2].substring(dot + 1) + " { public double x, y, z; }\n");
             }
         }
         for (String n : need) {
@@ -270,7 +296,7 @@ public final class FixtureGame {
         for (boolean erased : new boolean[] {false, true}) {
             Map<String, String> sources = new LinkedHashMap<String, String>();
             for (Map<String, Object> d : defs.values()) sources.put(MiniJson.str(d.get("name")), classSource(d, erased));
-            stubMissing(sources);
+            stubMissing(sources, erased);
             DiagnosticCollector<JavaFileObject> diags = new DiagnosticCollector<JavaFileObject>();
             Map<String, byte[]> out = compile(sources, diags);
             if (out != null) {
@@ -341,10 +367,19 @@ public final class FixtureGame {
 
     private Object inst(String n) throws Exception {
         Class<?> c = clsOf(n);
+        if (c.getName().startsWith("java.util.Collections$") || c.getName().startsWith("java.util.ImmutableCollections$")) {   // wrappers without a constructor: their plain counterpart
+            if (List.class.isAssignableFrom(c)) return new ArrayList<Object>();
+            if (Map.class.isAssignableFrom(c)) return new LinkedHashMap<Object, Object>();
+            if (Set.class.isAssignableFrom(c)) return new java.util.LinkedHashSet<Object>();
+        }
+        if (c == Map.class) return new LinkedHashMap<Object, Object>();                 // JDK interfaces named by a declared type
+        if (c == List.class || c == Collection.class) return new ArrayList<Object>();
+        if (c == Set.class) return new java.util.LinkedHashSet<Object>();
         if (c.isInterface() || Modifier.isAbstract(c.getModifiers())) {                // an abstract/interface runtime class cannot exist: pick a concrete subtype from the dump
             for (Map.Entry<String, Class<?>> e : cls.entrySet())
                 if (c.isAssignableFrom(e.getValue()) && !e.getValue().isInterface() && !Modifier.isAbstract(e.getValue().getModifiers())) { c = e.getValue(); break; }
         }
+        if (c == java.util.EnumMap.class) return new java.util.EnumMap(java.util.concurrent.TimeUnit.class);   // no no-arg constructor: any enum will do
         java.lang.reflect.Constructor<?> k = c.getDeclaredConstructor();
         k.setAccessible(true);
         return k.newInstance();
@@ -358,12 +393,23 @@ public final class FixtureGame {
     private static void set(Object o, String n, Object v) throws Exception { field(o.getClass(), n).set(o, v); }
 
     /** Builds the objects along `steps` from `start` (null = static root); returns the last one. Objects are shared between paths with the same prefix. */
+    /** A neighbour entry of an entity-data map: the real game holds a Byte, Integer or String there, never a null. */
+    private Object filler(String n) throws Exception {
+        Object o = inst(n);
+        for (Class<?> k = o.getClass(); k != null && k != Object.class && !k.getName().startsWith("java."); k = k.getSuperclass())
+            for (Field f : k.getDeclaredFields())
+                if (!Modifier.isStatic(f.getModifiers()) && f.getType() == Object.class) { f.setAccessible(true); f.set(o, Integer.valueOf(0)); }
+        return o;
+    }
+
+    @SuppressWarnings("unchecked")
     private Object chain(String keyPrefix, Object start, List<Object> steps) throws Exception {
         Object cur = start;
         String key = keyPrefix;
         for (int i = 0; i < steps.size(); i++) {
             Map<String, Object> s = MiniJson.obj(steps.get(i));
             String vc = MiniJson.str(s.get("vc"));
+            if (vc == null) vc = MiniJson.str(s.get("t"));          // real dumps leave the runtime class out for some list steps: the declared type is the best guess
             if (vc == null) return cur;
             boolean idx = s.containsKey("idx");
             key += "/" + (idx ? "#" + s.get("idx") : MiniJson.str(s.get("c")) + "." + MiniJson.str(s.get("f")));
@@ -377,7 +423,17 @@ public final class FixtureGame {
                 built.put(key, next);
                 if (idx) {
                     int at = ((Number) s.get("idx")).intValue();
-                    if (cur instanceof Object[]) {
+                    if (cur instanceof java.util.EnumMap) {                                    // an equipment map: the idx-th constant of the stand-in enum
+                        ((java.util.EnumMap<java.util.concurrent.TimeUnit, Object>) cur).put(java.util.concurrent.TimeUnit.values()[at], next);
+                    } else if (cur instanceof Map) {                                           // an id -> entry map (entity data): the idx-th id
+                        Map<Object, Object> m = (Map<Object, Object>) cur;
+                        if (!cur.getClass().getName().startsWith("it.unimi.")) for (int k = 0; k < at; k++) m.put(Integer.valueOf(k), filler(next.getClass().getName()));   // the agent counts entries in iteration order
+                        m.put(Integer.valueOf(at), next);
+                    } else if (cur instanceof List) {
+                        List<Object> l = (List<Object>) cur;
+                        while (l.size() <= at) l.add(null);
+                        l.set(at, next);
+                    } else if (cur instanceof Object[]) {
                         Object[] a = (Object[]) cur;
                         for (int k = 0; k < a.length; k++) if (k != at && a[k] == null) a[k] = inst(a.getClass().getComponentType().getName());
                         a[at] = next;
@@ -480,6 +536,16 @@ public final class FixtureGame {
         int n = 0;
         for (Object io : items) {
             Map<String, Object> it = MiniJson.obj(io);
+            if (unreproducible.contains(MiniJson.str(it.get("entity")))) continue;      // fixture.txt says this holder is no entity of the world: not built
+            List<Object> sts = MiniJson.arr(it.get("steps"));
+            for (int si = 0; si < sts.size(); si++) {                                      // some real dumps carry no runtime class on a step: derive it from the neighbours
+                Map<String, Object> st = MiniJson.obj(sts.get(si));
+                if (st.get("vc") != null) continue;
+                String t = MiniJson.str(st.get("t"));
+                boolean last = si == sts.size() - 1;
+                if (last && (t == null || t.equals("java.lang.Object"))) st.put("vc", it.get("stack"));     // the last object is the stack
+                else if (st.containsKey("idx") && !last && MiniJson.obj(sts.get(si + 1)).get("c") != null) st.put("vc", MiniJson.obj(sts.get(si + 1)).get("c"));   // a map/list element: the class that declares the next field
+            }
             for (int k = 0; k < 3; k++) {
                 Object e = inst(MiniJson.str(it.get("entity")));
                 boolean viaGetter = variants.contains("getter-only") || !MiniJson.obj(it.get("getter")).isEmpty();
@@ -518,7 +584,7 @@ public final class FixtureGame {
         for (Object co : MiniJson.arr(paths.get("entityContainers"))) {
             Map<String, Object> c = MiniJson.obj(co);
             Set<String> el = new HashSet<String>();
-            for (Object x : MiniJson.arr(c.get("elems"))) el.add((String) x);
+            for (Object x : MiniJson.arr(c.get("elems"))) if (!((String) x).contains("$$Lambda") && cls.containsKey(x)) el.add((String) x);   // lambdas are hidden classes; an element class the dump has no structure for cannot be rebuilt
             if (noLists || (mixedOnly && onlyPlayers(el))) continue;                       // variants: no containers at all / no container that holds only players
             Object cont = chain("", null, MiniJson.arr(c.get("steps")));
             if (el.isEmpty()) continue;
@@ -571,7 +637,7 @@ public final class FixtureGame {
     }
 
     private void setCount(Object stack, int n) throws Exception {
-        for (Class<?> k = stack.getClass(); k != null && k != Object.class; k = k.getSuperclass())
+        for (Class<?> k = stack.getClass(); k != null && k != Object.class && !k.getName().startsWith("java."); k = k.getSuperclass())
             for (Field f : k.getDeclaredFields())
                 if (!Modifier.isStatic(f.getModifiers()) && f.getType() == int.class) { f.setAccessible(true); f.setInt(stack, n); return; }
     }

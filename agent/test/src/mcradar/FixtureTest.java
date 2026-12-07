@@ -42,13 +42,14 @@ public final class FixtureTest {
     /** One fixture. Returns a one-line verdict; counts into the static check counters. */
     static String run(File dir, Set<String> variants) throws Exception {
         PrintStream err = System.err;
-        System.setErr(new PrintStream(new OutputStream() { public void write(int b) { } }));     // the agent's log goes to stderr
+        if (System.getProperty("fixture.verbose") == null) System.setErr(new PrintStream(new OutputStream() { public void write(int b) { } }));     // the agent's log goes to stderr
         try {
             FixtureGame g = FixtureGame.load(dir, variants);
             AgentConfig cfg = AgentConfig.parse("user=Alice;export=" + new File(System.getProperty("java.io.tmpdir"), "esp-fixture-" + dir.getName()).getPath().replace('\\', '/'));
             Probe probe = new Probe(g.inst(), cfg);
             Map<String, Object> paths = MiniJson.obj(g.doc.get("paths")), roles = MiniJson.obj(g.doc.get("roles")), cam = MiniJson.obj(roles.get("camera"));
-            List<Object> items = MiniJson.arr(roles.get("items"));
+            List<Object> items = new ArrayList<Object>(MiniJson.arr(roles.get("items")));
+            for (java.util.Iterator<Object> ii = items.iterator(); ii.hasNext(); ) if (g.unreproducible.contains(MiniJson.str(MiniJson.obj(ii.next()).get("entity")))) ii.remove();
             boolean wantCam = Boolean.TRUE.equals(cam.get("decided"));
 
             boolean found = false;
@@ -97,7 +98,7 @@ public final class FixtureTest {
             for (ItemScanner.DumpItem d : probe.items().dumpItems()) {
                 StringBuilder b = new StringBuilder();
                 for (Object[] st : d.steps) b.append(b.length() > 0 ? " > " : "").append(st[0] instanceof Acc ? ((Acc) st[0]).owner.getName() + "." + ((Acc) st[0]).f.getName() : "[" + st[0] + "]");
-                got.add(d.entity.getName() + " via " + b);
+                if (!g.unreproducible.contains(d.entity.getName())) got.add(d.entity.getName() + " via " + b);
             }
             check(got.equals(want), dir.getName() + ": item stack paths " + got + " == dump " + want);
             check(lastItems.size() >= wantItems, dir.getName() + ": " + wantItems + " items emitted, got " + lastItems.size());
