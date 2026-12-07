@@ -20,14 +20,16 @@ anti-cheat, and will not be changed to. It is not affiliated with Mojang or Micr
 No Minecraft at hand: `mcesp --demo`.
 
 ## Compatibility
-| Minecraft | Java | Status | Evidence |
-|---|---|---|---|
-| 26.1 (vanilla) | 25.0.1 | **confirmed** | the project owner, 2026-12-05, commit `3791cca`: builds in CLion on Windows, ESP works in game, boxes smooth. Not re-run since the 0.1.0 release changes (version check, `--version`, HUD title) |
-| 1.21.11 | not recorded | **untested** | not re-tested since the item fixes |
-| any other version, Fabric / Forge / NeoForge | | **untested** | no evidence |
-| synthetic fake games in `agent/test/fixtures` (not Minecraft) | 17, 21, 25 | **fixture only** | agent tests; they prove nothing about a real version |
+| Minecraft | Loader | Java | Status | Evidence |
+|---|---|---|---|---|
+| 26.1 | Fabric | 25.0.1 | **confirmed** | the project owner, 2026-12-05, commit `3791cca`: builds in CLion on Windows, ESP works in game, boxes smooth. Not re-run since the 0.1.0 release changes |
+| 1.7.10, 1.8.9, 1.12.2, 1.16.5 | Forge | 8 | **dump-verified** | real structure dumps (owner, 2026-12-06) are tests; players and items are found. No camera object before 1.16.5: first person with the player's pose. See docs/compatibility.md for FOV and entity categories |
+| 1.20.6, 1.21.11 | Fabric | 21 | **dump-verified** | as above; the camera and FOV are found |
+| 26.1.2, 26.2, 26.3, 26.4 rc 1 | Fabric | 25 | **dump-verified** | as above; the camera is found, the FOV method is not |
+| any other version or loader | | | **untested** | no evidence |
+| synthetic fake games in `agent/test/fixtures` (not Minecraft) | | 17, 21, 25 | **fixture only** | agent tests; they prove nothing about a real version |
 
-"confirmed" needs a report from a real game. Details: docs/compatibility.md.
+"confirmed" needs a report from a real game; "dump-verified" means the agent's discovery reproduces a real dump of that version in a test, not that the overlay was seen working. Details: docs/compatibility.md.
 
 ```
 Minecraft JVM --(Attach API)-- esp-agent.jar --UDP 127.0.0.1:47615--> UdpListener thread

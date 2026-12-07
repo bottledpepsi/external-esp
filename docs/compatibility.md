@@ -5,13 +5,41 @@ Environment of the verification below: Linux sandbox, JDK 17 / 21 / 25 (OpenJDK)
 **No Windows machine, no real GPU, no real Minecraft, no launcher was available.**
 
 ## Minecraft versions
-| version | status | evidence |
-|---|---|---|
-| 26.1 (vanilla), Java 25.0.1 | confirmed by the project owner, 2026-12-05, commit `3791cca`: builds in CLion on Windows, ESP works in game, boxes smooth | not reproducible in the test environment; **no dump from it exists in the repo**; the 0.1.0 release changes were not re-run |
-| 1.21.11 | untested since the item fixes | |
-| every other version, Fabric/Forge/NeoForge | **unknown** | 0 real fixtures. Two synthetic fixtures (dumps of this repo's own fake games) prove the dump -> rebuilt game -> discovery round trip, nothing about a version |
+Status words: **confirmed** = a person ran the overlay on that version and reported that it works (only that counts as "works"); **dump-verified** = a real
+`esp_structure.json` from that version is a fixture here and the agent's discovery reproduces everything the dump says it found, nothing more (the overlay was not
+reported on); **untested** = no real data. The dumps were taken by the project owner on 2026-12-06 (Windows, Java 8 for 1.7.10 - 1.16.5, Java 21 for 1.20.6 and
+1.21.11, Java 25 for 26.x). `mcesp --selftest` output was not collected for them.
 
-How to change that: `mcesp --selftest` on a version, send `esp_selftest.txt` + `esp_structure.json`; drop the structure in `agent/test/fixtures/<version>/` with `real: true` (docs/fixtures.md).
+| version (loader) | status | players, local player | items | camera | FOV | entity categories (mobs, projectiles) |
+|---|---|---|---|---|---|---|
+| 1.7.10 (Forge) | dump-verified | found | found (`EntityItem`) | no camera object exists: the player's pose is sent, **first person only** | not found in the dump; the new search (below) is untested on the real game | readable `EntityX` names, handled now: untested on the real game |
+| 1.8.9 (Forge) | dump-verified | found | found | as 1.7.10 | as 1.7.10 | as 1.7.10 |
+| 1.12.2 (Forge) | dump-verified | found | found | as 1.7.10 | as 1.7.10 | as 1.7.10; the version string is unknown to the dump (see below) |
+| 1.16.5 (Forge) | dump-verified | found | found | found | **missing in the dump**: it hangs under another singleton, the new search should find it (untested) | readable `XEntity` names |
+| 1.20.6 (Fabric) | dump-verified | found | found | found | found (`GameRenderer`, `double`) | names are `class_NNNN`: **read from the entity type id** now, untested on the real game |
+| 1.21.11 (Fabric) | dump-verified | found | found | found | found | as 1.20.6 |
+| 26.1.x (Fabric) | **confirmed** for 26.1 (owner, 2026-12-05, commit `3791cca`); the 26.1.2 dump is verified | found | found | found | **missing in the dump**: the method's shape in 26.x is not known to this code | readable names |
+| 26.2 (Fabric) | dump-verified | found | found | found | missing, as 26.1.2 | readable names |
+| 26.3 (Fabric) | dump-verified | found | found | found | missing, as 26.1.2 | readable names |
+| 26.4 release candidate 1 (Fabric) | dump-verified (a release candidate, not a release) | found | found | found | missing, as 26.1.2 | readable names |
+
+What the dumps showed, and what changed because of it:
+* **Items** are found in every version through the entity's synched-data map (1.7.10 - 1.16.5: `DataWatcher` / `EntityDataManager`; 26.x: `SynchedEntityData`) and
+  through equipment arrays. Some dumps also list a mob that holds an item, a renderer or a render state next to the real item entity: harmless (the item list is
+  filtered by hitbox size) and kept out of the fixtures (`unreproducible:` in `fixture.txt`).
+* **Camera**: 1.7.10, 1.8.9 and 1.12.2 have no camera object (the game builds the view from the entity), so none can be found. The overlay then reconstructs the view
+  from the player, as before; new: when the game's FOV method is found the agent also sends the game's own FOV with the player's pose. Third person on these
+  versions is not supported (the game does not store where its third-person camera is).
+* **FOV**: the old search looked only on the camera's path and the objects next to it. Added: a bounded search below every self-typed static singleton (the game
+  object, not only the object that holds the camera). It is tested against stand-ins of both shapes (`FovRootTest`); whether it finds `GameRenderer.getFOVModifier` in a
+  real 1.7.10 - 1.16.5 is **not yet verified**. 26.x stays unsolved until the method's signature is known.
+* **Entity categories** needed readable class names. Forge 1.7.10 - 1.12.2 names are `EntityZombie`: now understood. Fabric's `class_1642` is not readable: now
+  the agent reads the entity's `EntityType`, which prints its registry key (`entity.minecraft.zombie`), and its spawn group. Tests use stand-in classes; the real
+  `EntityType` was not available to check (the dumps do not contain it), so this is **unverified on the real game**.
+* **Version strings** from launchers are profile ids (`1.8.9-forge1.8.9-11.15.1.2318-1.8.9`); they are now reduced to the Minecraft version. A Forge 1.12.2 launch that
+  passes no `--version` and ships no `version.json` is read from Forge's own version constant (untested on the real game; the 1.12.2 dump says `unknown`).
+
+How to change a status: `mcesp --selftest` on a version, send `esp_selftest.txt` + `esp_structure.json`; drop the structure in `agent/test/fixtures/<version>/` with `real: true` (docs/fixtures.md).
 
 ## Java (the game's JVM and the build)
 | | status | evidence |
