@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")/.."
 rm -rf out test/out && mkdir out test/out
 javac --release 8 -Xlint:-options -d out src/mcradar/*.java
-javac --release 8 -Xlint:-options -cp out -d test/out test/src/com/mojang/authlib/GameProfile.java test/src/it/unimi/dsi/fastutil/ints/*.java test/src/it/unimi/dsi/fastutil/objects/*.java test/src/mcradar/MiniJson.java test/src/mcradar/FixtureGame.java test/src/mcradar/FixtureTest.java test/src/mcradar/DiscoveryRegressionTest.java test/src/mcradar/ChainTest.java test/src/mcradar/PacingTest.java test/src/mcradar/SelfTestRunTest.java test/src/mcradar/SnapshotTest.java test/src/mcradar/AgentConfigTest.java test/src/mcradar/LogTest.java test/src/mcradar/AgentReloadTest.java test/src/mcradar/CameraDecoyTest.java test/src/mcradar/FovRootTest.java test/src/mcradar/GameInfoTest.java test/src/mcradar/EntityKindsTest.java test/src/mcradar/InspectorTest.java test/src/fake/game/Fakes.java test/src/fake/game/FovFakes.java
+javac --release 8 -Xlint:-options -cp out -d test/out test/src/com/mojang/authlib/GameProfile.java test/src/it/unimi/dsi/fastutil/ints/*.java test/src/it/unimi/dsi/fastutil/objects/*.java test/src/mcradar/MiniJson.java test/src/mcradar/FixtureGame.java test/src/mcradar/FixtureTest.java test/src/mcradar/DiscoveryRegressionTest.java test/src/mcradar/ChainTest.java test/src/mcradar/PacingTest.java test/src/mcradar/SelfTestRunTest.java test/src/mcradar/SnapshotTest.java test/src/mcradar/AgentConfigTest.java test/src/mcradar/LogTest.java test/src/mcradar/AgentReloadTest.java test/src/mcradar/CameraDecoyTest.java test/src/mcradar/FovRootTest.java test/src/mcradar/GameInfoTest.java test/src/mcradar/EntityTypeIdTest.java test/src/mcradar/EntityKindsTest.java test/src/mcradar/InspectorTest.java test/src/fake/game/Fakes.java test/src/fake/game/FovFakes.java test/src/fake/game/TypeFakes.java
 SEP=:
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) SEP=";" ;; esac
 java -cp "out${SEP}test/out" mcradar.SnapshotTest
@@ -15,6 +15,7 @@ java -cp "out${SEP}test/out" mcradar.AgentReloadTest
 java -cp "out${SEP}test/out" mcradar.CameraDecoyTest
 java -cp "out${SEP}test/out" mcradar.FovRootTest
 java -cp "out${SEP}test/out" mcradar.GameInfoTest
+java -cp "out${SEP}test/out" mcradar.EntityTypeIdTest
 java -cp "out${SEP}test/out" mcradar.EntityKindsTest test/fixtures
 java -cp "out${SEP}test/out" mcradar.InspectorTest test/fixtures
 # structure fixtures: a fake game rebuilt from every test/fixtures/*/structure.json, discovery asserted against the dump (needs a JDK: it compiles the generated classes)

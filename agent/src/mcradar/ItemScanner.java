@@ -99,6 +99,12 @@ final class ItemScanner {
     /** The entities found by the last poll(), nearest first, at most MAX_ENTITIES. Never null. */
     List<Snapshot.Ent> entities() { return entities; }
 
+    /** True when the simple names of the class chain look like names (not "a", "bgb", "class_1642"): then the name tables had their say. */
+    private static boolean readableNames(Class<?> c) {
+        String n = c.getSimpleName();
+        return n != null && n.length() > 3 && !n.matches("class_\\d+") && !n.matches("[a-z]{1,3}\\d*");
+    }
+
     /** Per entity CLASS: a category and how to read its position, or null (not one of the categories / no position found). Bounded like classify(). */
     private EntClass entClassOf(Object e) {
         Class<?> c = e.getClass();
@@ -112,12 +118,17 @@ final class ItemScanner {
         boolean classOk = false;
         try {
             int kind = Probe.isJdkish(c) || p.isPlayerClass(c) ? -1 : EntityKinds.classify(c);
+            String typeLabel = null;
+            if (kind < 0 && !Probe.isJdkish(c) && !p.isPlayerClass(c) && !readableNames(c)) {     // obfuscated names: the entity's own type id says what it is
+                String[] t = EntityTypeId.read(e);
+                if (t != null) { kind = EntityKinds.classifyTypeId(t[0], t[1]); if (kind >= 0) typeLabel = EntityKinds.labelOfId(t[0]); }
+            }
             if (kind >= 0 && p.isEntityClass(c)) {
                 List<Object> sample = new ArrayList<Object>();
                 sample.add(e);
                 classOk = true;
                 Probe.Model m = p.buildModel(c, sample);
-                if (m != null) res = new EntClass(kind, EntityKinds.label(c), m);
+                if (m != null) res = new EntClass(kind, typeLabel != null ? typeLabel : EntityKinds.label(c), m);
             }
         } catch (Throwable ignored) { }
         if (res != null) { entTries.remove(c); entClasses.put(c, res); Log.info("Entity class: " + c.getName() + " -> kind " + res.kind + " (" + res.label + ")"); }

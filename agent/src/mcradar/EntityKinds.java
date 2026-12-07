@@ -61,23 +61,49 @@ final class EntityKinds {
 
     private static final Set<String> PROJECTILE_BASES = set(
             "Projectile", "ProjectileEntity", "AbstractArrow", "PersistentProjectileEntity", "ThrowableProjectile", "ThrownItemEntity", "AbstractHurtingProjectile",
-            "ExplosiveProjectileEntity", "ThrowableItemProjectile", "AbstractWindCharge");
+            "ExplosiveProjectileEntity", "ThrowableItemProjectile", "AbstractWindCharge", "ThrowableEntity", "AbstractArrowEntity", "DamagingProjectileEntity", "AbstractFireballEntity");
 
     private static final Set<String> HOSTILE_BASES = set("Monster", "HostileEntity", "Enemy", "PatrollingMonster", "PatrolEntity", "AbstractIllager", "RaiderEntity", "Raider",
-            "AbstractSkeleton", "AbstractSkeletonEntity", "SpellcasterIllager", "SpellcastingIllagerEntity", "ZombieEntity", "GuardianEntity", "Guardian");
+            "AbstractSkeleton", "AbstractSkeletonEntity", "MonsterEntity", "AbstractRaiderEntity", "SpellcastingIllagerEntity", "AbstractIllagerEntity", "SpellcasterIllager", "SpellcastingIllagerEntity", "ZombieEntity", "GuardianEntity", "Guardian");
 
     private static final Set<String> PASSIVE_BASES = set("Animal", "AnimalEntity", "PassiveEntity", "AgeableMob", "WaterAnimal", "WaterCreatureEntity", "AmbientCreature", "AbstractFish",
             "FishEntity", "SchoolingFishEntity", "AbstractSchoolingFish", "TameableAnimal", "TameableEntity", "AbstractHorse", "AbstractHorseEntity", "AbstractVillager", "MerchantEntity",
-            "AbstractChestedHorse", "AbstractDonkeyEntity");
+            "AbstractChestedHorse", "AbstractDonkeyEntity", "TameableEntity", "AbstractChestedHorseEntity", "WaterMobEntity", "AgeableEntity");
 
-    private static final Set<String> LIVING_BASES = set("Mob", "MobEntity", "LivingEntity", "PathfinderMob", "PathAwareEntity", "FlyingMob", "FlyingEntity", "Creature");
+    private static final Set<String> LIVING_BASES = set("Mob", "MobEntity", "LivingEntity", "PathfinderMob", "PathAwareEntity", "FlyingMob", "FlyingEntity", "Creature", "CreatureEntity", "LivingBase");
+
+    /** Base classes of 1.7.10 - 1.12.2 (MCP names) whose meaning is not their name without the "Entity" prefix. */
+    private static final java.util.Map<String, String> LEGACY_BASES = new java.util.HashMap<String, String>();
+    static {
+        String[][] m = {{"EntityMob", "Monster"}, {"EntityAnimal", "Animal"}, {"EntityAgeable", "AgeableMob"}, {"EntityTameable", "TameableAnimal"}, {"EntityWaterMob", "WaterAnimal"},
+            {"EntityAmbientCreature", "AmbientCreature"}, {"EntityFlying", "FlyingMob"}, {"EntityLivingBase", "LivingEntity"}, {"EntityLiving", "Mob"}, {"EntityCreature", "Creature"},
+            {"EntityThrowable", "ThrowableProjectile"}, {"EntityArrow", "AbstractArrow"}, {"EntityFireball", "AbstractHurtingProjectile"}, {"EntityDragon", "EnderDragon"},
+            {"EntityGiantZombie", "Giant"}, {"EntitySnowman", "SnowGolem"}, {"EntityMinecart", "Minecart"}, {"EntityXPOrb", "ExperienceOrb"}, {"EntityEnderCrystal", "EndCrystal"},
+            {"EntityTNTPrimed", "PrimedTnt"}, {"EntityLeashKnot", "LeashFenceKnot"}, {"EntityExpBottle", "ThrownExperienceBottle"}, {"EntityEnderPearl", "ThrownEnderpearl"},
+            {"EntityEgg", "ThrownEgg"}, {"EntityPotion", "ThrownPotion"}, {"EntityFishHook", "FishingHook"}, {"EntityTippedArrow", "Arrow"}, {"EntityFireworkRocket", "FireworkRocketEntity"},
+            {"EntityEnderEye", "EyeOfEnder"}, {"EntityItem", "ItemEntity"}, {"EntityPlayerSP", "LocalPlayer"}, {"EntityPlayerMP", "ServerPlayer"}, {"EntityOtherPlayerMP", "RemotePlayer"},
+            {"EntityClientPlayerMP", "LocalPlayer"}, {"EntityPlayer", "Player"}, {"EntityFallingBlock", "FallingBlockEntity"}, {"EntityIronGolem", "IronGolem"}};
+        for (String[] e : m) LEGACY_BASES.put(e[0], e[1]);
+    }
+
+    /**
+     * 1.7.10 - 1.12.2 name every entity class "Entity" + name (EntityZombie, EntityPigZombie, EntityCaveSpider). The tables list the name alone, so the prefix is
+     * removed; the few classes whose meaning differs from the stripped name are mapped by LEGACY_BASES (old EntityMob is the hostile base: it must not become
+     * the generic "Mob" bucket). Names of newer versions are returned unchanged.
+     */
+    static String legacy(String n) {
+        String m = LEGACY_BASES.get(n);
+        if (m != null) return m;
+        if (n.length() > 6 && n.startsWith("Entity") && Character.isUpperCase(n.charAt(6))) return n.substring(6);
+        return n;
+    }
 
     /** The simple name of `c` and of every superclass below Object, leaf first. Anonymous / array classes give "" (never a match). */
     static String[] chain(Class<?> c) {
         java.util.ArrayList<String> l = new java.util.ArrayList<String>();
         for (Class<?> k = c; k != null && k != Object.class && l.size() < 24; k = k.getSuperclass()) {
             String n = k.getSimpleName();
-            l.add(n == null ? "" : n);
+            l.add(n == null ? "" : legacy(n));
         }
         return l.toArray(new String[0]);
     }
@@ -108,6 +134,75 @@ final class EntityKinds {
     }
 
     static int classify(Class<?> c) { return c == null ? -1 : classifyNames(chain(c)); }
+
+    // ---- by registry id (EntityTypeId): clients whose class names are obfuscated ----
+
+    /** "WitherSkeleton" / "WitherSkeletonEntity" -> "wither_skeleton". */
+    static String snake(String name) {
+        if (name.endsWith("Entity") && name.length() > 6) name = name.substring(0, name.length() - 6);
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < name.length(); i++) {
+            char ch = name.charAt(i);
+            if (Character.isUpperCase(ch) && i > 0 && name.charAt(i - 1) != '_') b.append('_');
+            b.append(Character.toLowerCase(ch));
+        }
+        return b.toString();
+    }
+
+    private static Set<String> ids(Set<String> names, String... extra) {
+        Set<String> r = new HashSet<String>();
+        for (String n : names) r.add(snake(n));
+        r.addAll(Arrays.asList(extra));
+        return r;
+    }
+
+    private static final Set<String> ID_EXCLUDED = ids(EXCLUDED, "player", "item", "item_frame", "glow_item_frame", "painting", "armor_stand", "falling_block", "tnt", "lightning_bolt",
+            "area_effect_cloud", "marker", "interaction", "block_display", "item_display", "text_display", "end_crystal", "leash_knot", "evoker_fangs", "ominous_item_spawner",
+            "minecart", "chest_minecart", "furnace_minecart", "tnt_minecart", "hopper_minecart", "spawner_minecart", "command_block_minecart");
+    private static final Set<String> ID_XP = ids(XP, "experience_orb");
+    private static final Set<String> ID_NEUTRAL = ids(NEUTRAL, "zombified_piglin", "spider", "cave_spider", "enderman", "wolf", "iron_golem", "bee", "llama", "trader_llama", "polar_bear",
+            "dolphin", "panda", "goat");
+    private static final Set<String> ID_HOSTILE = ids(HOSTILE);
+    private static final Set<String> ID_PASSIVE = ids(PASSIVE, "mooshroom", "snow_golem", "happy_ghast");
+    private static final Set<String> ID_PROJECTILE = ids(PROJECTILE_NAMES, "trident", "ender_pearl", "egg", "fishing_bobber", "potion", "splash_potion", "lingering_potion", "experience_bottle",
+            "firework_rocket", "small_fireball", "fireball", "wither_skull", "shulker_bullet", "dragon_fireball", "wind_charge", "breeze_wind_charge", "llama_spit", "eye_of_ender", "arrow",
+            "spectral_arrow", "snowball", "wind_charge");
+
+    /**
+     * Snapshot.KIND_* for an entity type's registry id ("zombie") and spawn group ("MONSTER", may be null), or -1. The tables decide first (a spider or an
+     * enderman is neutral whatever its spawn group says); an id they do not know is placed by its spawn group, so a mob added by a later version is still
+     * drawn: MONSTER hostile, any creature / ambient / water group passive, MISC and the rest not reported.
+     */
+    static int classifyTypeId(String id, String group) {
+        if (id == null) return -1;
+        if (id.endsWith("_boat") || id.endsWith("_raft") || id.endsWith("minecart") || id.endsWith("_chest_boat")) return -1;
+        if (ID_EXCLUDED.contains(id)) return -1;
+        if (ID_XP.contains(id)) return Snapshot.KIND_XP;
+        if (ID_NEUTRAL.contains(id)) return Snapshot.KIND_NEUTRAL;
+        if (ID_HOSTILE.contains(id)) return Snapshot.KIND_HOSTILE;
+        if (ID_PASSIVE.contains(id)) return Snapshot.KIND_PASSIVE;
+        if (ID_PROJECTILE.contains(id)) return Snapshot.KIND_PROJECTILE;
+        if (group == null) return -1;
+        if (group.equals("MONSTER")) return Snapshot.KIND_HOSTILE;
+        if (group.equals("CREATURE") || group.equals("AMBIENT") || group.equals("AXOLOTLS") || group.startsWith("WATER_") || group.equals("UNDERGROUND_WATER_CREATURE")) return Snapshot.KIND_PASSIVE;
+        return -1;
+    }
+
+    /** "wither_skeleton" -> "WitherSkeleton" (the class-style label the wire carries); a namespaced id keeps only its path. */
+    static String labelOfId(String id) {
+        int colon = id.indexOf(':');
+        if (colon >= 0) id = id.substring(colon + 1);
+        StringBuilder b = new StringBuilder();
+        boolean up = true;
+        for (int i = 0; i < id.length(); i++) {
+            char ch = id.charAt(i);
+            if (ch == '_' || ch == '/') { up = true; continue; }
+            b.append(up ? Character.toUpperCase(ch) : ch);
+            up = false;
+        }
+        return b.toString();
+    }
+
 
     /** The class name shown as a label: the leaf's simple name, with a trailing "Entity" removed ("ZombieEntity" -> "Zombie"); "" for anonymous classes. */
     static String label(Class<?> c) {
